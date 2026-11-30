@@ -95,8 +95,9 @@ function render(prims, W, H, yaw, pitch, bg) {
 }
 
 const [file, out, bgArg] = process.argv.slice(2);
-const prims = load(file), bg = Number(bgArg || 60), S = 360;
-const views = [[0, 0.25], [Math.PI / 2, 0.25], [Math.PI, 0.25], [0, 1.45], [0.7, 0.5]]; // front, side, back, top, three-quarter
+// optional: node tool/preview_glb.js file out.png bg size yaw pitch  (one large view)
+const prims = load(file), bg = Number(bgArg || 60), S = Number(process.argv[5] || 360);
+const views = process.argv[6] !== undefined ? [[Number(process.argv[6]), Number(process.argv[7] || 0.25)]] : [[0, 0.25], [Math.PI / 2, 0.25], [Math.PI, 0.25], [0, 1.45], [0.7, 0.5]]; // front, side, back, top, three-quarter
 const sheet = new Uint8Array(S * views.length * S * 4);
 views.forEach(([yaw, pitch], vi) => { const im = render(prims, S, S, yaw, pitch, bg); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 4; c++) sheet[(y * S * views.length + vi * S + x) * 4 + c] = im[(y * S + x) * 4 + c]; });
 fs.writeFileSync(out, encodePng(S * views.length, S, sheet));

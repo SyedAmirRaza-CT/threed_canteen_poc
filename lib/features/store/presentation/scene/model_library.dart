@@ -3,6 +3,7 @@ import 'package:three_js/three_js.dart' as three;
 
 import '../../domain/entities/product.dart';
 import 'product_package.dart';
+import 'scene_config.dart';
 
 /// Loads every GLB model the store is built from. A model that fails to load
 /// is simply missing, and the builder falls back to code-built shapes for it.
@@ -33,14 +34,36 @@ class ModelLibrary {
     'bench',
     'lamp',
     'counter_lamp',
+    'wall_display',
+    'counter_wing',
     'cake_slices',
     'fruit_muffin',
     'oatmeal_cookies',
+    // café environment (tool/gen_environment_glb.js)
+    'floor_herringbone',
+    'ceiling',
+    'ac_cassette',
+    'wallpaper_wall',
+    'window',
+    'curtain',
+    'booth_sofa',
+    'table_round',
+    'table_square',
+    'chair_green',
+    'pendant_globe',
+    'pendant_cone',
+    'linear_light',
+    'water_dispenser',
   ];
 
   static Future<ModelLibrary> load() async {
     final models = <String, three.Object3D>{};
     for (final n in _names) {
+      // aisle shelves and fridge bays are only needed when the aisles are on
+      if (!SceneConfig.showAisles &&
+          (n == 'shelf_half' || n.startsWith('fridge_bay'))) {
+        continue;
+      }
       final scene = await _scene('assets/models/$n.glb');
       if (scene != null) models[n] = scene;
     }

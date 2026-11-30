@@ -54,7 +54,7 @@ class StoreScene {
       enableShadowMap: false,
       stencil: false,
       antialias: true,
-      screenResolution: pixelRatio.clamp(1.0, 2.0),
+      screenResolution: pixelRatio.clamp(1.0, 3.0),
     ),
     onSetupComplete: _markReady,
     setup: _setup,

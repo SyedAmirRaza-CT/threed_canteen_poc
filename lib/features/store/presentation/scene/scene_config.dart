@@ -45,6 +45,18 @@ class SceneConfig {
   static const double minZ = -11.4;
   static const double maxZ = 5.4;
 
+  /// Z of the centre of the counter's front bar. The counter is C-shaped: the
+  /// long front bar here, and a side wing at each end running back to the wall.
+  static const double counterZ = backZ + 3.6;
+
+  /// The tall display cases against the back wall (off: the C-shaped counter's
+  /// side wings carry that stock instead).
+  static const bool showWallDisplays = false;
+
+  /// The old product aisles and the fridge bays along the back wall. Off: the
+  /// hall is an open café with the counter, as in the reference photo.
+  static const bool showAisles = false;
+
   // Shelves
   static const double wallShelfX = 9.7;
   static const double innerShelfX = 3.2;

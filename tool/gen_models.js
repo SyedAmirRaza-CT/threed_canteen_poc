@@ -352,14 +352,15 @@ function checkout() {
 // ---------------------------------------------------------------- service counter island (world coordinates)
 function serviceCounter() {
   const root = new Node('service_counter');
-  const zBack = BACK_Z, cz = zBack + 0.95, depth = 1.5, front = cz + depth / 2, baseH = 0.85, cabW = 3.0, midW = 1.2;
+  const zBack = BACK_Z, cz = zBack + 3.6, depth = 1.5, front = cz + depth / 2, baseH = 0.85, cabW = 4.6, midW = 1.2; // cz must match SceneConfig.counterZ
   const cabCx = midW / 2 + cabW / 2, half = midW / 2 + cabW;
   const cream = std(0xEFE2C8, 0.8), creamDark = std(0xDCC9A6, 0.8), black = std(0x14161A, 0.35, 0.4), steel = std(0xC9CDD2, 0.3, 0.8);
   const glass = glassMat(C.glass, 0.12);
   for (const side of [-1, 1]) {
     root.put(creamDark, box(cabW, baseH - 0.05, depth - 0.06), side * cabCx, (baseH - 0.05) / 2, cz);
-    for (let i = 0; i < 20; i++) {
-      const x = side * cabCx - cabW / 2 + 0.075 + i * (cabW - 0.15) / 19;
+    const slats = Math.round(cabW / 0.158); // ribbed cream slats along the whole wing
+    for (let i = 0; i < slats; i++) {
+      const x = side * cabCx - cabW / 2 + 0.075 + i * (cabW - 0.15) / (slats - 1);
       root.put(cream, box(0.06, baseH - 0.05, 0.05), x, (baseH - 0.05) / 2, front + 0.02);
     }
   }
@@ -375,7 +376,7 @@ function serviceCounter() {
       root.put(black, box(0.05, 1.12, 0.05), cx + sx * (cabW / 2 - 0.025), baseH + 0.56, front - 0.03);
       root.put(glass, box(0.03, 1.12, depth - 0.1), cx + sx * (cabW / 2 - 0.02), baseH + 0.56, cz, 'glass');
     }
-    root.put(std(0xE9E4DA, 0.6), box(cabW - 0.1, 0.9, 0.04), cx, baseH + 0.6, zBack + 0.35);
+    root.put(std(0xE9E4DA, 0.6), box(cabW - 0.1, 0.9, 0.04), cx, baseH + 0.6, cz - 0.6);
     for (const y of shelfYs) root.put(steel, box(cabW - 0.1, 0.025, depth - 0.2), cx, y, cz - 0.02);
     root.put(glass, box(cabW - 0.1, 1.07, 0.025), cx, baseH + 0.575, front - 0.03, 'glass');
   }
@@ -386,14 +387,6 @@ function serviceCounter() {
   for (const x of [-3.75, 3.75]) root.put(black, box(0.1, 1.46, 0.1), x, 2.3, wz);
   root.put(steel, box(7.2, 0.05, 0.5), 0, 1.7, zBack + 0.3);
   root.put(std(0x2A2D31, 0.75, 0.4), box(0.45, 0.25, 0.3), 2.4, 1.85, zBack + 0.35);
-  // frosted side windows
-  const frost = glassMat(0xDCE6EA, 0.55);
-  for (const s of [-1, 1]) {
-    const x = s * 4.7;
-    root.put(frost, box(1.8, 1.8, 0.03), x, 1.85, zBack + 0.05, 'glass');
-    for (const y of [0.93, 2.77]) root.put(black, box(1.9, 0.08, 0.08), x, y, zBack + 0.06);
-    for (const dx of [-0.95, 0.95]) root.put(black, box(0.08, 1.9, 0.08), x + dx, 1.85, zBack + 0.06);
-  }
   // menu screen frames (the printed screens stay in code)
   for (let i = 0; i < 4; i++) root.put(black, box(1.58, 0.92, 0.05), -2.445 + i * 1.63, 3.78, zBack + 0.1);
   return root;
@@ -475,6 +468,45 @@ function counterLamp() {
   return root;
 }
 
+// ---------------------------------------------------------------- counter wing (the side arms of the C-shaped counter)
+// 2.85 m long along x, 1.5 m deep, glass front at z = +0.72, one shelf; the app turns it to face outwards and stocks it
+function counterWing() {
+  const L = 2.85, depth = 1.5, baseH = 0.85, root = new Node('counter_wing');
+  const creamDark = std(0xDCC9A6, 0.8), cream = std(0xEFE2C8, 0.8), black = std(0x14161A, 0.35, 0.4), steel = std(0xC9CDD2, 0.3, 0.8), glass = glassMat(C.glass, 0.12);
+  root.put(creamDark, box(L, baseH - 0.05, depth - 0.06), 0, (baseH - 0.05) / 2, 0);
+  const slats = Math.round(L / 0.158);
+  for (let i = 0; i < slats; i++) root.put(cream, box(0.06, baseH - 0.05, 0.05), -L / 2 + 0.075 + i * (L - 0.15) / (slats - 1), (baseH - 0.05) / 2, depth / 2 + 0.02); // ribbed cream base
+  const top = baseH + 1.12;
+  root.put(black, box(L, 0.05, depth), 0, baseH + 0.025, 0);
+  root.put(black, box(L, 0.05, depth + 0.06), 0, top + 0.025, 0);
+  for (const x of [-L / 2 + 0.025, 0, L / 2 - 0.025]) root.put(black, box(0.05, 1.12, 0.05), x, baseH + 0.56, depth / 2 - 0.03);
+  for (const sx of [-1, 1]) root.put(glass, box(0.03, 1.12, depth - 0.1), sx * (L / 2 - 0.02), baseH + 0.56, 0, 'glass');
+  root.put(std(0xE9E4DA, 0.6), box(L - 0.1, 0.9, 0.04), 0, baseH + 0.6, -0.6);
+  root.put(steel, box(L - 0.1, 0.025, depth - 0.2), 0, 1.4, -0.02);
+  root.put(glass, box(L - 0.1, 1.07, 0.025), 0, baseH + 0.575, depth / 2 - 0.03, 'glass');
+  return root;
+}
+
+// ---------------------------------------------------------------- wall display case (back wall, tall glass cabinet)
+// 5.5 m long, back panel at z = 0 and glass front at z = 0.94; the products on its four shelves are placed by the app
+function wallDisplay() {
+  const W = 5.5, root = new Node('wall_display');
+  const creamDark = std(0xDCC9A6, 0.8), cream = std(0xEFE2C8, 0.8), black = std(0x14161A, 0.35, 0.4), steel = std(0xC9CDD2, 0.3, 0.8), glass = glassMat(C.glass, 0.12);
+  const shelfYs = [0.6, 1.14, 1.68, 2.22];
+  root.put(creamDark, box(W, 0.4, 0.9), 0, 0.2, 0.5);
+  const slats = Math.round(W / 0.158);
+  for (let i = 0; i < slats; i++) root.put(cream, box(0.06, 0.4, 0.05), -W / 2 + 0.075 + i * (W - 0.15) / (slats - 1), 0.2, 0.955); // ribbed cream base
+  root.put(black, box(W, 0.05, 0.92), 0, 0.425, 0.49);
+  root.put(std(0xE9E4DA, 0.6), box(W - 0.1, 2.1, 0.04), 0, 1.45, 0.03);
+  for (const y of shelfYs) root.put(steel, box(W - 0.1, 0.025, 0.86), 0, y, 0.46);
+  for (const x of [-W / 2 + 0.025, -W / 4, 0, W / 4, W / 2 - 0.025]) root.put(black, box(0.05, 2.1, 0.05), x, 1.45, 0.935);
+  for (const sx of [-1, 1]) root.put(glass, box(0.03, 2.1, 0.86), sx * (W / 2 - 0.02), 1.45, 0.47, 'glass');
+  root.put(glass, box(W - 0.1, 2.05, 0.02), 0, 1.45, 0.945, 'glass');
+  root.put(black, box(W, 0.06, 0.96), 0, 2.53, 0.48);
+  root.put(glow(C.lamp), box(W - 0.3, 0.02, 0.04), 0, 2.49, 0.9, 'led');
+  return root;
+}
+
 // ---------------------------------------------------------------- products (geometry only)
 const PI = Math.PI, sm = (t) => t * t * (3 - 2 * t);
 const PRODUCTS = {
@@ -511,6 +543,8 @@ writeGlb(path.join(OUT, 'planter.glb'), planter());
 writeGlb(path.join(OUT, 'bench.glb'), bench());
 writeGlb(path.join(OUT, 'lamp.glb'), lamp());
 writeGlb(path.join(OUT, 'counter_lamp.glb'), counterLamp());
+writeGlb(path.join(OUT, 'wall_display.glb'), wallDisplay());
+writeGlb(path.join(OUT, 'counter_wing.glb'), counterWing());
 for (const [kind, make] of Object.entries(PRODUCTS)) {
   const root = new Node('product_' + kind);
   root.put('label', make(), 0, 0, 0, 'product');

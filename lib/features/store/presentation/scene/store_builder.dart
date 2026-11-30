@@ -93,21 +93,33 @@ class SceneObject {
 /// One ceiling lamp with its own ON/OFF state: bulb glow, light cone and the
 /// pool of light on the floor are switched together.
 class LampObject {
-  LampObject(this.id, this.label, this.node, this.bulb, this.cone, this.pool);
+  LampObject(
+    this.id,
+    this.label,
+    this.node,
+    this.bulb,
+    this.cone,
+    this.pool, {
+    this.onColor = 0xFFD9A0,
+    this.offColor = 0x4A4036,
+  });
   final int id;
 
   /// Name shown when the lamp is tapped.
   final String label;
   final three.Object3D node;
   final three.MeshBasicMaterial bulb;
-  final three.Object3D cone;
+  final three.Object3D? cone;
   final three.Object3D? pool;
+
+  /// Bulb colour when the lamp is on / off.
+  final int onColor, offColor;
   bool on = true;
 
   void setOn(bool value) {
     on = value;
-    bulb.color.setFromHex32(value ? 0xFFD9A0 : 0x4A4036);
-    cone.visible = value;
+    bulb.color.setFromHex32(value ? onColor : offColor);
+    cone?.visible = value;
     pool?.visible = value;
   }
 }
@@ -179,6 +191,8 @@ class StoreBuilder {
     final m = src.clone(true);
     m.traverse((o) {
       if (o is three.Mesh) {
+        final mat = o.material;
+        if (mat is three.MeshStandardMaterial) mat.map?.anisotropy = 8;
         switch (o.material?.name) {
           case 'oak':
             o.material = _oak;
@@ -216,12 +230,15 @@ class StoreBuilder {
     _outside();
     _shell();
     _lamps();
+    _environment();
     _gate();
-    _fridges();
+    if (SceneConfig.showAisles) _fridges();
     _serviceCounter();
+    _counterWings();
     _counter();
     _plants();
-    _shelves();
+    if (SceneConfig.showAisles) _shelves();
+    if (SceneConfig.showWallDisplays) _wallDisplays();
     _buildProducts();
     return _out;
   }
@@ -379,23 +396,32 @@ class StoreBuilder {
     const h = SceneConfig.wallHeight;
     const depth = SceneConfig.frontZ - SceneConfig.backZ;
     const cz = (SceneConfig.frontZ + SceneConfig.backZ) / 2;
-    final wallMat = SceneKit.mat(AppColors.wall, roughness: 0.95);
-
-    // wood plank floor (one texture covers 1.2 m: planks 30 cm wide, running to the back)
-    textures.floor.repeat.setValues(w * 2 / 1.2, depth / 1.2);
-    final floorMat = three.MeshStandardMaterial({
-      three.MaterialProperty.map: textures.floor,
-      three.MaterialProperty.roughness: 0.5,
-    });
-    final floor = _add(
-      SceneKit.plane(w * 2, depth),
-      floorMat,
-      0,
-      0.0,
-      cz,
-      name: 'floor',
+    // with the café environment models the walls and ceiling are cream white
+    final envReady = models?.models['floor_herringbone'] != null;
+    final wallMat = SceneKit.mat(
+      envReady ? 0xF1EEE6 : AppColors.wall,
+      roughness: 0.95,
     );
-    floor.rotation.x = -1.5708;
+
+    if (envReady) {
+      _addModel(models!.models['floor_herringbone']!); // herringbone parquet
+    } else {
+      // wood plank floor (one texture covers 1.2 m: planks 30 cm wide, running to the back)
+      textures.floor.repeat.setValues(w * 2 / 1.2, depth / 1.2);
+      final floorMat = three.MeshStandardMaterial({
+        three.MaterialProperty.map: textures.floor,
+        three.MaterialProperty.roughness: 0.5,
+      });
+      final floor = _add(
+        SceneKit.plane(w * 2, depth),
+        floorMat,
+        0,
+        0.0,
+        cz,
+        name: 'floor',
+      );
+      floor.rotation.x = -1.5708;
+    }
 
     _add(SceneKit.box(0.3, h, depth + 0.3), wallMat, -w - 0.15, h / 2, cz);
     _add(SceneKit.box(0.3, h, depth + 0.3), wallMat, w + 0.15, h / 2, cz);
@@ -492,9 +518,11 @@ class StoreBuilder {
     textures.slats.repeat.setValues(14, 1);
     final slats = _wood(textures.slats, 0.65);
     final brass = SceneKit.mat(AppColors.brass, metalness: 0.7, roughness: 0.3);
-    for (final s in const [-1.0, 1.0]) {
-      _add(SceneKit.box(0.06, 2.5, depth), slats, s * (w - 0.03), 1.25, cz);
-      _add(SceneKit.box(0.08, 0.03, depth), brass, s * (w - 0.04), 2.52, cz);
+    if (!envReady) {
+      for (final s in const [-1.0, 1.0]) {
+        _add(SceneKit.box(0.06, 2.5, depth), slats, s * (w - 0.03), 1.25, cz);
+        _add(SceneKit.box(0.08, 0.03, depth), brass, s * (w - 0.04), 2.52, cz);
+      }
     }
     final skirt = SceneKit.mat(AppColors.skirting);
     _add(
@@ -525,16 +553,151 @@ class StoreBuilder {
     }
 
     // dark ceiling with oak beams and warm pendant lamps (instanced)
-    _add(
-      SceneKit.box(w * 2 + 0.6, 0.2, depth + 0.6),
-      SceneKit.mat(AppColors.ceiling, roughness: 1),
-      0,
-      h + 0.1,
-      cz,
-    );
-    for (final z in const [-10.0, -6.0, -2.0, 2.0, 5.0]) {
-      _add(SceneKit.box(w * 2, 0.22, 0.3), _oak, 0, h - 0.11, z);
+    final ceilingModel = models?.models['ceiling'];
+    if (ceilingModel != null) {
+      _addModel(ceilingModel); // cream ceiling with downlights
+      // the two ceiling cassette air conditioners (each is its own selectable object)
+      final ac = models?.models['ac_cassette'];
+      if (ac != null) {
+        var n = 0;
+        for (final p in const [
+          [-4.5, 1.8],
+          [4.5, -3.2],
+        ]) {
+          final o = _addModel(ac)..position.setValues(p[0], h, p[1]);
+          _register('ac', 'ac_${++n}', o);
+        }
+      }
+    } else {
+      _add(
+        SceneKit.box(w * 2 + 0.6, 0.2, depth + 0.6),
+        SceneKit.mat(AppColors.ceiling, roughness: 1),
+        0,
+        h + 0.1,
+        cz,
+      );
+      for (final z in const [-10.0, -6.0, -2.0, 2.0, 5.0]) {
+        _add(SceneKit.box(w * 2, 0.22, 0.3), _oak, 0, h - 0.11, z);
+      }
     }
+  }
+
+  // ---- café environment: wallpaper, windows, curtains, seating -----------
+  /// Dining areas in the free corners of the shop plus the wall treatment, as in
+  /// the reference photo. Every piece is its own GLB clone and selectable.
+  void _environment() {
+    final m = models?.models;
+    if (m == null) return;
+    final counts = <String, int>{};
+    three.Object3D? place(
+      String modelName,
+      String kind,
+      double x,
+      double z,
+      double yaw, {
+      double halfX = 0,
+      double halfZ = 0,
+      double wallX = 0,
+    }) {
+      final src = m[modelName];
+      if (src == null) return null;
+      final o = _addModel(src)
+        ..position.setValues(x, 0, z)
+        ..rotation.y = yaw;
+      final n = counts[kind] = (counts[kind] ?? 0) + 1;
+      _register(kind, '${kind}_$n', o);
+      if (halfX > 0 && halfZ > 0) {
+        _out.colliders.add(
+          Collider(x + wallX - halfX, x + wallX + halfX, z - halfZ, z + halfZ),
+        );
+      }
+      return o;
+    }
+
+    final paper = m['wallpaper_wall'];
+    if (paper != null) _addModel(paper); // botanical wallpaper, right wall
+
+    // windows with sheer curtains along the whole left wall
+    for (final z in const [-10.2, -7.7, -5.2, -2.7, -0.2, 2.3]) {
+      place('window', 'window', -9.98, z, math.pi / 2);
+    }
+    for (final z in const [-11.2, -8.95, -6.45, -3.95, -1.45, 1.05, 3.4]) {
+      place('curtain', 'curtain', -9.93, z, math.pi / 2);
+    }
+
+    // a round table with chairs set around it, each turned towards the table
+    void roundSet(double x, double z, List<double> angles) {
+      place('table_round', 'table', x, z, 0, halfX: 0.46, halfZ: 0.46);
+      for (final a in angles) {
+        final cx = x + 0.78 * math.cos(a), cz = z + 0.78 * math.sin(a);
+        place(
+          'chair_green',
+          'chair',
+          cx,
+          cz,
+          math.atan2(-math.cos(a), -math.sin(a)),
+          halfX: 0.3,
+          halfZ: 0.3,
+        );
+      }
+    }
+
+    // sofas down the right wall, as in the reference photo: a square table and chair in
+    // front of the first four, a round table with two chairs in front of the last three
+    for (var i = 0; i < 7; i++) {
+      final z = -7.6 + i * 1.5;
+      place(
+        'booth_sofa',
+        'sofa',
+        9.58,
+        z,
+        -math.pi / 2,
+        halfX: 0.4,
+        halfZ: 0.76,
+      );
+      if (i < 4) {
+        place('table_square', 'table', 8.35, z, 0, halfX: 0.4, halfZ: 0.4);
+        place(
+          'chair_green',
+          'chair',
+          7.55,
+          z,
+          math.pi / 2,
+          halfX: 0.3,
+          halfZ: 0.3,
+        );
+      } else {
+        roundSet(8.35, z, const [math.pi - 0.5, math.pi + 0.5]);
+      }
+    }
+    // small tables by the windows, a chair on each side
+    for (final z in const [-6.0, -3.0, 0.0, 3.0]) {
+      place('table_square', 'table', -8.2, z, 0, halfX: 0.4, halfZ: 0.4);
+      place(
+        'chair_green',
+        'chair',
+        -9.05,
+        z,
+        math.pi / 2,
+        halfX: 0.3,
+        halfZ: 0.3,
+      );
+      place(
+        'chair_green',
+        'chair',
+        -7.35,
+        z,
+        -math.pi / 2,
+        halfX: 0.3,
+        halfZ: 0.3,
+      );
+    }
+    // round oak tables with chairs in the four corners of the hall; the middle stays open
+    roundSet(-5.5, 2.4, const [0.5, 2.6, 4.7]);
+    roundSet(5.5, 0.8, const [0.5, 2.6, 4.7]);
+
+    // blue 19 L water dispenser by the entrance
+    place('water_dispenser', 'dispenser', -8.2, 5.0, 0, halfX: 0.2, halfZ: 0.2);
   }
 
   // ---- lamps: each one is its own clickable object ------------------------
@@ -542,31 +705,38 @@ class StoreBuilder {
     final glowTex = SceneTextures.radialGlow();
     const h = SceneConfig.wallHeight;
     var id = 0;
-    // ceiling pendants down the aisles
-    final model = models?.models['lamp'];
+    // ceiling pendants: opal globes and brass bells in turn (the café look)
+    final globe = models?.models['pendant_globe'];
+    final bell = models?.models['pendant_cone'];
+    final classic = models?.models['lamp'];
+    var k = 0;
     for (final x in const [-6.35, 0.0, 6.35]) {
       for (final z in const [-8.0, -4.0, 0.0, 3.0]) {
         if (x.abs() < 1 && z < -6) continue;
         id++;
+        k++;
+        final isGlobe = globe != null && (bell == null || k.isOdd);
         _addLamp(
           id: id,
           label: 'Lamp $id',
-          model: model,
+          model: isGlobe ? globe : (bell ?? classic),
           fallback: () => _lampBoxes(copper: false),
           x: x,
           y: h,
           z: z,
           coneBottom: 0.7,
           coneHeight: 1.6,
-          coneY: -1.9,
+          coneY: (isGlobe || bell != null) ? -2.1 : -1.9,
           pool: glowTex,
+          onColor: isGlobe ? 0xFFF3DC : 0xFFD9A0,
+          offColor: isGlobe ? 0x8F8B84 : 0x4A4036,
         );
       }
     }
     // copper pendants over the service counter
     final counterModel = models?.models['counter_lamp'];
     var n = 0;
-    for (final x in const [-2.4, 0.0, 2.4]) {
+    for (final x in const [-4.2, -2.1, 0.0, 2.1, 4.2]) {
       id++;
       n++;
       _addLamp(
@@ -576,11 +746,65 @@ class StoreBuilder {
         fallback: () => _lampBoxes(copper: true),
         x: x,
         y: h,
-        z: SceneConfig.backZ + 0.95,
+        z: SceneConfig.counterZ,
         coneBottom: 0.55,
         coneHeight: 1.0,
         coneY: -2.2,
       );
+    }
+    // pendants over the dining tables
+    var t = 0;
+    for (final e in const [
+      [8.35, -6.5],
+      [8.35, -1.5],
+      [-8.2, -4.5],
+      [-8.2, -1.5],
+      [5.5, 0.8],
+      [-5.5, 2.4],
+    ]) {
+      id++;
+      t++;
+      _addLamp(
+        id: id,
+        label: 'Table lamp $t',
+        model: globe ?? bell ?? classic,
+        fallback: () => _lampBoxes(copper: false),
+        x: e[0],
+        y: h,
+        z: e[1],
+        coneBottom: 0.6,
+        coneHeight: 1.3,
+        coneY: -1.95,
+        pool: glowTex,
+        onColor: 0xFFF3DC,
+        offColor: 0x8F8B84,
+      );
+    }
+    // black linear LED bars running down the room
+    final linear = models?.models['linear_light'];
+    if (linear != null) {
+      var n2 = 0;
+      for (final x in const [-1.5, 1.5]) {
+        for (final z in const [-8.5, -3.5, 1.5]) {
+          id++;
+          n2++;
+          _addLamp(
+            id: id,
+            label: 'Light bar $n2',
+            model: linear,
+            fallback: () => three.Group(),
+            x: x,
+            y: h,
+            z: z,
+            coneBottom: 0,
+            coneHeight: 0,
+            coneY: 0,
+            onColor: 0xFFFFFF,
+            offColor: 0x6B6B6B,
+            yaw: math.pi / 2,
+          );
+        }
+      }
     }
   }
 
@@ -596,28 +820,35 @@ class StoreBuilder {
     required double coneHeight,
     required double coneY,
     three.Texture? pool,
+    int onColor = 0xFFD9A0,
+    int offColor = 0x4A4036,
+    double yaw = 0,
   }) {
     final g = model != null ? model.clone(true) : fallback();
     g.name = 'lamp:$id';
     g.position.setValues(x, y, z);
-    final bulb = three.MeshBasicMaterial.fromMap({'color': 0xFFD9A0});
+    g.rotation.y = yaw;
+    final bulb = three.MeshBasicMaterial.fromMap({'color': onColor});
     g.traverse((o) {
       if (o is three.Mesh && o.name == 'bulb') o.material = bulb;
     });
     // soft cone of light under the shade (see-through: taps pass through)
-    final cone = three.Mesh(
-      three.CylinderGeometry(0.12, coneBottom, coneHeight, 18, 1, true),
-      three.MeshBasicMaterial.fromMap({
-        'color': 0xFFE6B0,
-        'transparent': true,
-        'opacity': 0.1,
-        'depthWrite': false,
-        'side': three.DoubleSide,
-      }),
-    );
-    cone.name = 'glass';
-    cone.position.setValues(0, coneY, 0);
-    g.add(cone);
+    three.Mesh? cone;
+    if (coneHeight > 0) {
+      cone = three.Mesh(
+        three.CylinderGeometry(0.12, coneBottom, coneHeight, 18, 1, true),
+        three.MeshBasicMaterial.fromMap({
+          'color': 0xFFE6B0,
+          'transparent': true,
+          'opacity': 0.1,
+          'depthWrite': false,
+          'side': three.DoubleSide,
+        }),
+      );
+      cone.name = 'glass';
+      cone.position.setValues(0, coneY, 0);
+      g.add(cone);
+    }
     three.Mesh? floorPool;
     if (pool != null) {
       // pool of warm light on the floor below
@@ -637,7 +868,18 @@ class StoreBuilder {
       _root.add(floorPool);
     }
     _root.add(g);
-    _out.lamps.add(LampObject(id, label, g, bulb, cone, floorPool));
+    _out.lamps.add(
+      LampObject(
+        id,
+        label,
+        g,
+        bulb,
+        cone,
+        floorPool,
+        onColor: onColor,
+        offColor: offColor,
+      ),
+    );
   }
 
   /// Code-built pendant used when the lamp GLB is missing.
@@ -970,11 +1212,11 @@ class StoreBuilder {
 
   void _serviceCounterBoxes() {
     const zBack = SceneConfig.backZ;
-    const cz = zBack + 0.95; // island centre
+    const cz = SceneConfig.counterZ; // centre of the front bar
     const depth = 1.5;
     const front = cz + depth / 2; // z of the glass front
     const baseH = 0.85;
-    const cabW = 3.0;
+    const cabW = 4.6;
     const midW = 1.2;
     const cabCx = midW / 2 + cabW / 2;
     const half = midW / 2 + cabW;
@@ -993,8 +1235,10 @@ class StoreBuilder {
         (baseH - 0.05) / 2,
         cz,
       );
-      for (var i = 0; i < 20; i++) {
-        final x = side * cabCx - cabW / 2 + 0.075 + i * (cabW - 0.15) / 19;
+      final slats = (cabW / 0.158).round();
+      for (var i = 0; i < slats; i++) {
+        final x =
+            side * cabCx - cabW / 2 + 0.075 + i * (cabW - 0.15) / (slats - 1);
         _add(
           SceneKit.box(0.06, baseH - 0.05, 0.05),
           cream,
@@ -1044,7 +1288,7 @@ class StoreBuilder {
         SceneKit.mat(0xE9E4DA, roughness: 0.6),
         cx,
         baseH + 0.6,
-        zBack + 0.35,
+        cz - 0.6,
       );
       for (final y in shelfYs) {
         _add(
@@ -1154,7 +1398,10 @@ class StoreBuilder {
       _register('showcase', 'showcase_muffin', o, template: 'fruit_muffin');
       tag('fruit_muffin', x, shelfYs[shelfYs.length - 2]);
     }
-    _out.colliders.add(Collider(-half - 0.1, half + 0.1, zBack, front + 0.05));
+    // the front bar; the side wings have their own colliders (see _counterWings)
+    _out.colliders.add(
+      Collider(-half - 0.1, half + 0.1, cz - depth / 2, front + 0.05),
+    );
 
     // kitchen pass window on the wall above the island
     const wz = zBack + 0.07;
@@ -1207,19 +1454,6 @@ class StoreBuilder {
       zBack + 0.35,
     );
 
-    // frosted side windows
-    final frost = SceneKit.glass(0xDCE6EA, 0.55);
-    for (final s in const [-1.0, 1.0]) {
-      final x = s * 4.7;
-      _add(SceneKit.box(1.8, 1.8, 0.03), frost, x, 1.85, zBack + 0.05);
-      for (final y in const [0.93, 2.77]) {
-        _add(SceneKit.box(1.9, 0.08, 0.08), black, x, y, zBack + 0.06);
-      }
-      for (final dx in const [-0.95, 0.95]) {
-        _add(SceneKit.box(0.08, 1.9, 0.08), black, x + dx, 1.85, zBack + 0.06);
-      }
-    }
-
     // four menu screens on the slat panel
     const labels = ['menu_video', 'menu_a', 'menu_b', 'menu_cake'];
     for (var i = 0; i < 4; i++) {
@@ -1237,6 +1471,305 @@ class StoreBuilder {
         always: true,
       );
     }
+  }
+
+  // ---- counter wings: the side arms of the C-shaped counter ---------------
+  /// A glass display at each end of the front bar, running back to the wall and
+  /// facing outwards, stocked with real, buyable products: fruit and dairy on
+  /// the left, drinks and snacks on the right.
+  void _counterWings() {
+    const midW = 1.2, cabW = 4.6, half = midW / 2 + cabW; // 5.2
+    const zBack = SceneConfig.backZ;
+    const wingBack = SceneConfig.counterZ - 0.75; // back edge of the front bar
+    const wingCz = (zBack + wingBack) / 2;
+    const levels = [
+      0.875,
+      1.4,
+    ]; // glass floor and the shelf: 52 cm of room for bottles
+    final model = models?.models['counter_wing'];
+    final sets = <({double side, String id, List<String> ids})>[
+      (
+        side: -1.0,
+        id: 'counter_wing_left',
+        ids: [
+          'apple',
+          'banana',
+          'orange',
+          'plum',
+          'milk',
+          'yogurt',
+          'cheese',
+          'icecream',
+        ],
+      ),
+      (
+        side: 1.0,
+        id: 'counter_wing_right',
+        ids: [
+          'cola',
+          'oj',
+          'water',
+          'coffee',
+          'chips',
+          'choco',
+          'cookies',
+          'nachos',
+        ],
+      ),
+    ];
+    for (final c in sets) {
+      final s = c.side;
+      if (model != null) {
+        final o = _addModel(model)
+          ..position.setValues(s * (half - 0.75), 0, wingCz)
+          ..rotation.y = s > 0 ? math.pi / 2 : -math.pi / 2;
+        _register('counter', c.id, o);
+      } else {
+        _wingBoxes(s * (half - 0.75), wingCz, wingBack - zBack, levels);
+      }
+      final items = <Product>[
+        for (final id in c.ids)
+          for (final p in catalog.products)
+            if (p.id == id) p,
+      ];
+      if (items.isNotEmpty) {
+        for (var l = 0; l < levels.length; l++) {
+          final y0 = levels[l] + 0.0125;
+          var z = zBack + 0.25;
+          const zEnd = wingBack - 0.25;
+          var k = l * 3;
+          var item = items[k % items.length];
+          var run = 0;
+          var runStart = true;
+          while (true) {
+            final spec = PackageSpec.of(item);
+            if (z + spec.width > zEnd) break;
+            final px = s * (half - 0.2 - spec.depth / 2);
+            _places.add(
+              _Place(
+                item,
+                px,
+                y0 + spec.height / 2,
+                z + spec.width / 2,
+                s.toInt(),
+              ),
+            );
+            if (runStart) {
+              // price tag on the front of the base / hanging under the shelf
+              (_tags[item.id] ??= []).add([
+                s * (half - 0.03 + 0.017),
+                levels[l] - 0.05,
+                z + 0.11,
+              ]);
+              runStart = false;
+            }
+            z += spec.width + 0.03;
+            run++;
+            if (run >= 3) {
+              run = 0;
+              k++;
+              item = items[k % items.length];
+              runStart = true;
+              z += 0.06;
+            }
+          }
+        }
+      }
+      _out.colliders.add(
+        Collider(
+          s > 0 ? half - 1.5 : -half,
+          s > 0 ? half : -half + 1.5,
+          zBack,
+          wingBack,
+        ),
+      );
+    }
+  }
+
+  /// Code-built wing used when counter_wing.glb is missing.
+  void _wingBoxes(double x, double cz, double length, List<double> levels) {
+    _root.add(
+      SceneKit.mesh(
+        SceneKit.box(1.44, 0.8, length),
+        SceneKit.mat(0xDCC9A6),
+        x: x,
+        y: 0.4,
+        z: cz,
+      ),
+    );
+    _root.add(
+      SceneKit.mesh(
+        SceneKit.box(1.4, 0.025, length - 0.1),
+        SceneKit.mat(0xC9CDD2, roughness: 0.3, metalness: 0.8),
+        x: x,
+        y: levels.last,
+        z: cz,
+      ),
+    );
+    _root.add(
+      SceneKit.mesh(
+        SceneKit.box(1.5, 0.05, length),
+        SceneKit.mat(0x14161A),
+        x: x,
+        y: 1.995,
+        z: cz,
+      ),
+    );
+  }
+
+  // ---- wall display cases: tall glass cabinets with buyable products ------
+  /// Two long cabinets on the back wall, left and right of the counter, in the
+  /// style of the counter's glass display. Every product on them can be tapped
+  /// and bought (the products are real spots, like the counter's).
+  void _wallDisplays() {
+    const zBack = SceneConfig.backZ;
+    const front = zBack + 0.95, width = 5.5;
+    const shelfYs = [
+      0.6,
+      1.14,
+      1.68,
+      2.22,
+    ]; // 54 cm between shelves: bottles fit
+    final sets = <({double x, List<String> ids})>[
+      (
+        x: -7.0,
+        ids: [
+          'apple',
+          'banana',
+          'orange',
+          'plum',
+          'milk',
+          'yogurt',
+          'cheese',
+          'icecream',
+        ],
+      ),
+      (
+        x: 7.0,
+        ids: [
+          'cola',
+          'oj',
+          'water',
+          'coffee',
+          'chips',
+          'choco',
+          'cookies',
+          'nachos',
+        ],
+      ),
+    ];
+    final model = models?.models['wall_display'];
+    for (final c in sets) {
+      if (model != null) {
+        _addModel(model).position.setValues(c.x, 0, zBack);
+      } else {
+        _wallDisplayBoxes(c.x, shelfYs, width);
+      }
+      final items = <Product>[
+        for (final id in c.ids)
+          for (final p in catalog.products)
+            if (p.id == id) p,
+      ];
+      if (items.isNotEmpty) {
+        for (var l = 0; l < shelfYs.length; l++) {
+          final y0 = shelfYs[l] + 0.0125;
+          var x = c.x - width / 2 + 0.2;
+          final xEnd = c.x + width / 2 - 0.2;
+          var k = l;
+          var item = items[k % items.length];
+          var run = 0;
+          var runStart = true;
+          while (true) {
+            final spec = PackageSpec.of(item);
+            if (x + spec.width > xEnd) break;
+            _places.add(
+              _Place(
+                item,
+                x + spec.width / 2,
+                y0 + spec.height / 2,
+                front - 0.2 - spec.depth / 2,
+                0,
+                faceZ: true,
+              ),
+            );
+            if (runStart) {
+              // price tag hangs below the shelf edge, clear of the products
+              (_tagsZ[item.id] ??= []).add([
+                x + 0.11,
+                shelfYs[l] - 0.05,
+                front - 0.06,
+              ]);
+              runStart = false;
+            }
+            x += spec.width + 0.03;
+            run++;
+            if (run >= 3) {
+              run = 0;
+              k++;
+              item = items[k % items.length];
+              runStart = true;
+              x += 0.06;
+            }
+          }
+        }
+      }
+      _out.colliders.add(
+        Collider(c.x - width / 2, c.x + width / 2, zBack, front + 0.05),
+      );
+    }
+  }
+
+  /// Code-built case used when wall_display.glb is missing.
+  void _wallDisplayBoxes(double cx, List<double> shelfYs, double width) {
+    const zBack = SceneConfig.backZ;
+    final black = SceneKit.mat(0x14161A, roughness: 0.35, metalness: 0.4);
+    final steel = SceneKit.mat(0xC9CDD2, roughness: 0.3, metalness: 0.8);
+    _root.add(
+      SceneKit.mesh(
+        SceneKit.box(width, 0.4, 0.9),
+        SceneKit.mat(0xDCC9A6),
+        x: cx,
+        y: 0.2,
+        z: zBack + 0.5,
+      ),
+    );
+    _root.add(
+      SceneKit.mesh(
+        SceneKit.box(width - 0.1, 2.1, 0.04),
+        SceneKit.mat(0xE9E4DA),
+        x: cx,
+        y: 1.45,
+        z: zBack + 0.03,
+      ),
+    );
+    for (final y in shelfYs) {
+      _root.add(
+        SceneKit.mesh(
+          SceneKit.box(width - 0.1, 0.025, 0.86),
+          steel,
+          x: cx,
+          y: y,
+          z: zBack + 0.46,
+        ),
+      );
+    }
+    _root.add(
+      SceneKit.mesh(
+        SceneKit.box(width, 0.06, 0.96),
+        black,
+        x: cx,
+        y: 2.53,
+        z: zBack + 0.48,
+      ),
+    );
+    final glass = SceneKit.mesh(
+      SceneKit.box(width - 0.1, 2.05, 0.02),
+      SceneKit.glass(AppColors.glass, 0.12),
+      x: cx,
+      y: 1.45,
+      z: zBack + 0.945,
+    )..name = 'glass';
+    _root.add(glass);
   }
 
   // ---- checkout counter ---------------------------------------------------
@@ -1286,12 +1819,8 @@ class StoreBuilder {
   void _plantsBoxes(three.Object3D? plantModel) {
     const spots = [
       [9.0, 4.8, 1.0],
-      [-9.0, -10.6, 1.2],
-      [9.0, -10.6, 1.2],
       [-2.9, 4.9, 0.8],
       [2.9, 4.9, 0.8],
-      [-5.4, -10.7, 0.9],
-      [5.4, -10.7, 0.9],
     ];
     final leaves = <three.Matrix4>[];
     final colors = <int>[];
