@@ -140,12 +140,26 @@ function torus(R, tube, rs, ts, arc = Math.PI * 2) {
     const a = (ts + 1) * j + i - 1, b = (ts + 1) * (j - 1) + i - 1, c = (ts + 1) * (j - 1) + i, d = (ts + 1) * j + i;
     g.i.push(a, b, d, b, c, d);
   }
+  // a partial arc is an open tube: close both ends with a flat cap
+  if (arc < Math.PI * 2 - 1e-6) for (const end of [0, 1]) {
+    const u = end * arc, base = g.n, out = end ? 1 : -1, tx = -Math.sin(u) * out, ty = Math.cos(u) * out;
+    g.p.push(R * Math.cos(u), R * Math.sin(u), 0); g.uv.push(end, 0.5);
+    for (let j = 0; j <= rs; j++) { const v = (j / rs) * Math.PI * 2; g.p.push((R + tube * Math.cos(v)) * Math.cos(u), (R + tube * Math.cos(v)) * Math.sin(u), tube * Math.sin(v)); g.uv.push(end, j / rs); }
+    for (let j = 0; j < rs; j++) {
+      let a = base, b = base + 1 + j, c = base + 2 + j;
+      const ux = g.p[b * 3] - g.p[a * 3], uy = g.p[b * 3 + 1] - g.p[a * 3 + 1], uz = g.p[b * 3 + 2] - g.p[a * 3 + 2];
+      const vx = g.p[c * 3] - g.p[a * 3], vy = g.p[c * 3 + 1] - g.p[a * 3 + 1], vz = g.p[c * 3 + 2] - g.p[a * 3 + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz;
+      if (nx * tx + ny * ty < 0) { const k = b; b = c; c = k; }
+      g.i.push(a, b, c);
+    }
+  }
   return g;
 }
 function lathe(h, rf, n = 28, seg = 28) {
-  const pts = [[0.0001, -h / 2]];
+  const pts = [[0, -h / 2]]; // exact poles so the ends are closed points, not tiny holes
   for (let i = 0; i <= n; i++) { const t = i / n; pts.push([Math.max(rf(t), 0.0005), -h / 2 + t * h]); }
-  pts.push([0.0001, h / 2]);
+  pts.push([0, h / 2]);
   const g = new Geo(), L = pts.length;
   for (let i = 0; i <= seg; i++) {
     const phi = (i / seg) * Math.PI * 2, s = Math.sin(phi), c = Math.cos(phi);

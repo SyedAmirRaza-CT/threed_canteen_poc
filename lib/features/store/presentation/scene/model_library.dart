@@ -35,6 +35,7 @@ class ModelLibrary {
     'counter_lamp',
     'cake_slices',
     'fruit_muffin',
+    'oatmeal_cookies',
   ];
 
   static Future<ModelLibrary> load() async {

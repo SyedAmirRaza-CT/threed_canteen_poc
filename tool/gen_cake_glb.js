@@ -143,32 +143,35 @@ function place(g, { yaw = 0, tx = 0, ty = 0, tz = 0 }) { const c = Math.cos(yaw)
 
 // ---- plate
 function plate() {
-  const pts = [[0.0001, 0.0], [0.075, 0.0], [0.125, 0.018], [0.13, 0.03], [0.126, 0.0325], [0.12, 0.029], [0.09, 0.0125], [0.0001, 0.0125]];
+  const pts = [[0, 0.0], [0.075, 0.0], [0.125, 0.018], [0.13, 0.03], [0.126, 0.0325], [0.12, 0.029], [0.09, 0.0125], [0, 0.0125]];
   return latheRaw(pts, 72);
 }
 const PLATE_TOP = 0.0125;
 
 // ---- one cake slice, apex at the origin, bisector along +x, base on y = 0
-const R = 0.095, HS = 0.066, THETA = 0.78;
+const R = 0.095, HS = 0.066, THETA = 0.78, RIDGES = 15, LIP = 0.0028, RTOP = R + LIP, DOME = 0.0055, NR = 12, NV = 150, NU = 26;
+// Every face of the slice is built from these two functions, so their edges
+// share exactly the same vertices and there are no gaps between faces.
+const wallR = (v) => R + 0.0011 * Math.sin(v * RIDGES * PI * 2) + (v > 0.86 ? LIP * Math.pow((v - 0.86) / 0.14, 1.5) : 0); // outer radius at height v = y / HS
+const domeY = (r) => DOME * Math.sin((PI / 2) * Math.max(0, 1 - r / RTOP)); // cream top height above HS (0 at the rim)
 function slice() {
   const a1 = THETA / 2, parts = {};
-  // flat cut faces (layers show here)
-  const cut = (s) => grid(1, 1, (u, v) => { const r = u * R, y = v * HS; return [r * Math.cos(s * a1), y, r * Math.sin(s * a1), u, 1 - v]; });
-  const cutPlus = orient(cut(1), R * 0.5, HS / 2, 0), cutMinus = orient(cut(-1), R * 0.5, HS / 2, 0);
-  parts.layers = [cutPlus, cutMinus];
+  const IN = [R * 0.4, HS / 2, 0]; // a point inside the wedge, to orient faces outwards
+  // flat cut faces: layers show here; the outer edge follows the ridged wall exactly
+  const cut = (s) => grid(NR, NV, (u, v) => { const r = u * wallR(v); return [r * Math.cos(s * a1), v * HS, r * Math.sin(s * a1), u, 1 - v]; });
+  // strip above the cut face up to the domed cream top
+  const strip = (s) => grid(NR, 1, (u, v) => { const r = u * RTOP; return [r * Math.cos(s * a1), HS + v * domeY(r), r * Math.sin(s * a1), u, 0.02]; });
+  parts.layers = [orient(cut(1), ...IN), orient(cut(-1), ...IN), orient(strip(1), ...IN), orient(strip(-1), ...IN)];
   // ribbed whipped-cream curved side
-  const ridges = 15;
-  parts.ribbed = [orient(grid(26, 150, (u, v) => {
-    const phi = (u - 0.5) * THETA, y = v * HS;
-    const lip = v > 0.86 ? 0.0028 * Math.pow((v - 0.86) / 0.14, 1.5) : 0; // soft overhang at the top
-    const rr = R + 0.0011 * Math.sin(v * ridges * PI * 2) + lip + 0.0007 * Math.sin(u * 40 + v * 6);
-    return [rr * Math.cos(phi), y, rr * Math.sin(phi), u, v];
-  }), R * 0.4, HS / 2, 0)];
-  // whipped cream top, gently domed and swirled at the edge
-  parts.cream = [orient(grid(26, 12, (u, v) => {
-    const phi = (u - 0.5) * THETA, r = v * (R + 0.0025), dome = 0.0055 * Math.sin(Math.min(1, r / R) * PI * 0.62) * (1 - 0.3 * Math.abs(u - 0.5) * 2);
-    return [r * Math.cos(phi), HS + dome + 0.0008 * Math.sin(u * 30 + v * 9), r * Math.sin(phi), 0.5 + (r * Math.cos(phi)) * 6, 0.5 + (r * Math.sin(phi)) * 6];
-  }), R * 0.4, HS - 0.01, 0)];
+  parts.ribbed = [orient(grid(NU, NV, (u, v) => {
+    const phi = (u - 0.5) * THETA, rr = wallR(v) + 0.0007 * Math.sin(u * 40 + v * 6) * Math.sin(PI * u) * (1 - Math.pow(v, 6));
+    return [rr * Math.cos(phi), v * HS, rr * Math.sin(phi), u, v];
+  }), ...IN)];
+  // whipped cream top: domed in the middle, level with the wall at the rim
+  parts.cream = [orient(grid(NU, NR, (u, v) => {
+    const phi = (u - 0.5) * THETA, r = v * RTOP, wig = 0.0008 * Math.sin(u * 30 + v * 9) * Math.sin(PI * u) * Math.sin(PI * v);
+    return [r * Math.cos(phi), HS + domeY(r) + wig, r * Math.sin(phi), 0.5 + r * Math.cos(phi) * 6, 0.5 + r * Math.sin(phi) * 6];
+  }), IN[0], HS - 0.01, 0)];
   return parts;
 }
 function pineapple(s = 0.03) { // rounded cube chunk
@@ -213,9 +216,9 @@ const S = slice();
 // each slice: placement in plate space
 const placements = [
   // A: cut face (layers) toward the viewer, apex to the back-left
-  { name: 'A', yaw: -0.2, tx: -0.105, tz: 0.018, shard: { x: 0.074, z: -0.012, yaw: 0.55, lean: 0.28 }, pine: { x: 0.052, z: 0.012 } },
+  { name: 'A', yaw: -0.2, tx: -0.082, tz: 0.018, shard: { x: 0.074, z: -0.012, yaw: 0.55, lean: 0.28 }, pine: { x: 0.052, z: 0.012 } },
   // B: ribbed cream side toward the viewer (bisector pointing +z)
-  { name: 'B', yaw: -PI / 2 + 0.16, tx: 0.045, tz: -0.07, shard: { x: 0.07, z: 0.0, yaw: -0.35, lean: 0.35 }, pine: { x: 0.05, z: 0.012 } },
+  { name: 'B', yaw: -PI / 2 + 0.16, tx: 0.055, tz: -0.07, shard: { x: 0.07, z: 0.0, yaw: -0.35, lean: 0.35 }, pine: { x: 0.05, z: 0.012 } },
 ];
 const clone = (g) => { const c = new Geo(); c.p = g.p.slice(); c.uv = g.uv.slice(); c.i = g.i.slice(); return c; };
 for (const pl of placements) {

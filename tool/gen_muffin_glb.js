@@ -54,28 +54,31 @@ function linerTexture() {
   }
   return img.png();
 }
-// golden muffin top: u around, v along the profile (0 = under the rim, 1 = crown)
+// golden muffin top, painted for a flat top-down mapping (u, v = x, z of the dome) so the crown has no pinch
+// point: the middle is toasted golden, paler towards the sides, with red fruit pieces dotted over it
+const TOP_SCALE = 0.12; // metres covered by the texture (the dome is about 0.104 wide)
 function topTexture() {
-  const W = 512, H = 256, img = new Img(W, H), PERIOD = 8;
-  const SIDE = [0.93, 0.80, 0.50], GOLD = [0.95, 0.77, 0.36], TOAST = [0.76, 0.48, 0.20];
+  const W = 512, H = 512, img = new Img(W, H);
+  const SIDE = [0.92, 0.75, 0.42], GOLD = [0.92, 0.69, 0.29], TOAST = [0.68, 0.40, 0.14], HALF = 0.0521 / TOP_SCALE; // dome radius in texture units
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const v = y / H, u = x / W;
-    const n = wnoise(u * PERIOD * 3, y / 18, PERIOD * 3, 11), n2 = wnoise(u * PERIOD * 9, y / 6, PERIOD * 9, 17);
-    let c = mix(SIDE, GOLD, Math.min(1, v * 1.6));
-    const toast = Math.max(0, (n - 0.45) * 2.2) * (0.35 + 0.65 * v);
+    const d = Math.min(1, Math.hypot(x / W - 0.5, y / H - 0.5) / HALF), v = 1 - d * d; // 1 at the crown, 0 at the rim
+    const n = fbm(x / 20, y / 20, 11), n2 = fbm(x / 4, y / 4, 17);
+    let c = mix(SIDE, GOLD, Math.min(1, v * 2.2));
+    const toast = Math.max(0, (n - 0.42) * 2.2) * (0.3 + 0.7 * v);
     c = mix(c, TOAST, Math.min(0.85, toast));
     c = shade(c, 0.93 + n2 * 0.14);
-    if (wnoise(u * PERIOD * 14, y / 3.5, PERIOD * 14, 23) > 0.74 && v > 0.15) c = shade(c, 0.88); // crumb pits
+    if (fbm(x / 2.6, y / 2.6, 23) > 0.7 && d > 0.05) c = shade(c, 0.88); // crumb pits
     img.set(x, y, c, 1);
   }
-  // red fruit pieces dotted over the dome, with a dark baked edge and a glossy highlight
-  for (let i = 0; i < 34; i++) {
-    const u = hash(i, 1, 31), v = 0.34 + hash(i, 2, 31) * 0.5, cx = u * W, cy = v * H, rx = 4 + hash(i, 3, 31) * 6, ry = 3 + hash(i, 4, 31) * 5, rot = hash(i, 5, 31) * PI;
-    img.ellipse(cx, cy, rx + 2, ry + 2, [0.38, 0.1, 0.06], 0.7, rot); // baked edge
+  // red fruit pieces with a dark baked edge and a glossy highlight
+  for (let i = 0; i < 22; i++) {
+    const ang = hash(i, 1, 31) * PI * 2, rad = Math.sqrt(hash(i, 2, 31)) * 0.86 * HALF, cx = (0.5 + Math.cos(ang) * rad) * W, cy = (0.5 + Math.sin(ang) * rad) * H;
+    const rx = 8 + hash(i, 3, 31) * 12, ry = 6 + hash(i, 4, 31) * 9, rot = hash(i, 5, 31) * PI;
+    img.ellipse(cx, cy, rx + 2, ry + 2, [0.38, 0.1, 0.06], 0.7, rot);
     img.ellipse(cx, cy, rx, ry, [0.73 + hash(i, 6, 31) * 0.1, 0.14, 0.11], 0.97, rot);
     img.ellipse(cx - rx * 0.25, cy - ry * 0.3, rx * 0.35, ry * 0.3, [0.96, 0.55, 0.45], 0.55, rot);
   }
-  for (let i = 0; i < 90; i++) img.ellipse(hash(i, 7, 33) * W, (0.2 + hash(i, 8, 33) * 0.75) * H, 1.5, 1.2, [0.62, 0.40, 0.2], 0.5); // sugary specks
+  for (let i = 0; i < 110; i++) { const ang = hash(i, 7, 33) * PI * 2, rad = Math.sqrt(hash(i, 8, 33)) * 0.9 * HALF; img.ellipse((0.5 + Math.cos(ang) * rad) * W, (0.5 + Math.sin(ang) * rad) * H, 1.6, 1.3, [0.62, 0.40, 0.2], 0.5); } // sugary specks
   return img.png();
 }
 
@@ -127,22 +130,23 @@ function liner() {
   return orient(g, 0, HL / 2, 0);
 }
 function linerBase() { // closes the bottom
-  const seg = 48, g = new Geo();
+  const seg = PLEATS * 6, g = new Geo(); // same sampling as the liner so the edges share vertices
   g.p.push(0, 0, 0); g.uv.push(0.5, 0.95);
-  for (let i = 0; i <= seg; i++) { const a = (i / seg) * PI * 2; g.p.push(R0 * Math.sin(a), 0, R0 * Math.cos(a)); g.uv.push(i / seg, 0.95); }
+  for (let i = 0; i <= seg; i++) { const a = (i / seg) * PI * 2, rr = R0 * (1 + 0.02 * Math.sin(a * PLEATS)); g.p.push(rr * Math.sin(a), 0, rr * Math.cos(a)); g.uv.push(i / seg, 0.95); }
   for (let i = 1; i <= seg; i++) g.i.push(0, i + 1, i);
   return orient(g, 0, HL / 2, 0);
 }
 // muffin top: spills slightly over the rim, then rises to a rounded crown, with a lumpy baked surface
 function top() {
-  const pts = [[0.0432, 0.0485], [0.0484, 0.0535], [0.0516, 0.0615], [0.0521, 0.0685], [0.0502, 0.0752], [0.0448, 0.0818], [0.0362, 0.0868], [0.0245, 0.0902], [0.0125, 0.0922], [0.0001, 0.0928]];
+  const pts = [[0.0432, 0.0485], [0.0484, 0.0535], [0.0516, 0.0615], [0.0521, 0.0685], [0.0502, 0.0752], [0.0448, 0.0818], [0.0362, 0.0868], [0.0245, 0.0902], [0.0125, 0.0922], [0, 0.0928]];
   const g = latheRaw(pts, 96);
   for (let k = 0; k < g.p.length; k += 3) { // crumbly bumps, strongest on the crown
     const x = g.p[k], y = g.p[k + 1], z = g.p[k + 2], r = Math.hypot(x, z) || 1e-6, ang = Math.atan2(x, z);
     const bump = (wnoise((ang / (PI * 2) + 1) * 14, y * 260, 14, 41) - 0.5) * 0.0034 + (fbm(ang * 3, y * 120, 43) - 0.5) * 0.0022;
-    const f = Math.min(1, Math.max(0, (y - 0.054) / 0.02));
+    const f = Math.min(1, Math.max(0, (y - 0.054) / 0.02)) * Math.min(1, r / 0.022); // bumps fade out at the crown so it has no creases
     g.p[k] = x + (x / r) * bump * f; g.p[k + 2] = z + (z / r) * bump * f; g.p[k + 1] = y + bump * 0.7 * f;
   }
+  for (let k = 0; k < g.p.length / 3; k++) { g.uv[k * 2] = g.p[k * 3] / TOP_SCALE + 0.5; g.uv[k * 2 + 1] = g.p[k * 3 + 2] / TOP_SCALE + 0.5; } // top-down mapping
   return g;
 }
 
