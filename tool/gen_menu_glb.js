@@ -10,6 +10,7 @@
 const K = require('./glb_kit.js');
 const { path, fs, PI, readGlbParts, writeParts, cloneGeo, pose } = K;
 const { FAMILY: F, M, rn } = require('./menu_kit.js');
+F.heroBiryani = require('./biryani_hero.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'showcase');
@@ -104,8 +105,8 @@ const MENU = [
   { id: 'basil_pesto_pasta', name: 'Basil Pesto Pasta', cat: 'meals', price: 190, cal: 520, veg: 1, ...pasta(0x8aa84a, 0x2f6b25, false) },
   { id: 'creamy_mushroom_pasta_veg', name: 'Creamy Mushroom Pasta (Veg)', cat: 'meals', price: 180, cal: 540, veg: 1, ...pasta(0xefe0b0, 0x7a5a38, false) },
   { id: 'creamy_mushroom_pasta_non_veg', name: 'Creamy Mushroom Pasta (Non Veg)', cat: 'meals', price: 220, cal: 600, veg: 0, ...pasta(0xefe0b0, 0x7a5a38, true) },
-  { id: 'chicken_biryani', name: 'Chicken Biryani', cat: 'meals', price: 240, cal: 650, veg: 0, fam: 'riceBowl', p: { rice: 0xd8b25a, bits: 0x8a4a1e, top: 0xb3652a }, lay: L.ring3(0.07) },
-  { id: 'veg_biryani', name: 'Veg Biryani', cat: 'meals', price: 190, cal: 560, veg: 1, fam: 'riceBowl', p: { rice: 0xe0c46e, bits: 0x4a8a35, top: 0xf4efe0 }, lay: L.ring3(0.07) },
+  { id: 'chicken_biryani', name: 'Chicken Biryani', cat: 'meals', price: 240, cal: 650, veg: 0, fam: 'heroBiryani', p: {}, lay: L.ring3(0.07) },
+  { id: 'veg_biryani', name: 'Veg Biryani', cat: 'meals', price: 190, cal: 560, veg: 1, fam: 'heroBiryani', p: { veg: true }, lay: L.ring3(0.07) },
   // ---- dairy and desserts
   { id: 'baked_yogurt', name: 'Baked Yogurt', cat: 'dairy', price: 70, cal: 180, veg: 1, fam: 'yogurt', p: {}, lay: L.ring4(0.08) },
   { id: 'fruit_pudding', name: 'Fruit Pudding', cat: 'dairy', price: 90, cal: 260, veg: 1, fam: 'parfait', p: {}, lay: L.ring6(0.066) },
@@ -133,7 +134,7 @@ const COLORS = { bakery: [0xE8B27A, 0x8C5A32], snacks: [0xD9923E, 0x8C5A2B], fas
 // ---------------------------------------------------------------- build
 // dishes served in their own vessel stand on the shelf directly, no plate under them
 const plateBase = () => readGlbParts(path.join(PARTS, 'plate.glb'));
-const NO_PLATE = new Set(['curry', 'riceBowl', 'yogurt', 'tallGlass', 'cupSaucer', 'fruitCup', 'parfait', 'dumplings', 'pastaPlate', 'comboPlate']);
+const NO_PLATE = new Set(['heroBiryani', 'curry', 'riceBowl', 'yogurt', 'tallGlass', 'cupSaucer', 'fruitCup', 'parfait', 'dumplings', 'pastaPlate', 'comboPlate']);
 const N_UNITS = { pastaPlate: 2, comboPlate: 2, dumplings: 3 };
 // the part of each family that gets the real photo (a patch cropped from the product photo)
 const PHOTO_PARTS = { cakeSlice: /^layer/, pizzaSlice: /^cheese/, curry: /^sauce/, pastaPlate: /^(mound|pasta)/, riceBowl: /^rice/, comboPlate: /^roti/, sandwich: /^ff/, longSandwich: /^(bottom|topbun)/, tallGlass: /^drink/, cupSaucer: /^coffee/, fruitCup: /^fruit/, bun: /^bun/, slices: /^crumb/, muffinLike: /^top/, chocBall: /^ball/, patty: /^top/, samosa: /^samosa/, roll: /^roll/, croquette: /^croq/, poppers: /^balls/, dumplings: /^dumplings/, layeredBlock: /^band/, cylCake: /^body/, burger: /^patty/, croissant: /^(seg|glaze)/ };

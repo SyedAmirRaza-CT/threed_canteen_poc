@@ -14,8 +14,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'butter_scotch_pastry',
-    'description':
-        'Butter Scotch Pastry, freshly prepared and served from the counter.',
+    'description': 'Butter Scotch Pastry, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -31,8 +30,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'newyork_cheesecake',
-    'description':
-        'New York Cheesecake, freshly prepared and served from the counter.',
+    'description': 'New York Cheesecake, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -48,8 +46,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'red_velvet_pastry',
-    'description':
-        'Red Velvet Pastry, freshly prepared and served from the counter.',
+    'description': 'Red Velvet Pastry, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -81,8 +78,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'black_forest_pastry',
-    'description':
-        'Black Forest Pastry, freshly prepared and served from the counter.',
+    'description': 'Black Forest Pastry, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -98,8 +94,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'soft_truffle_mini',
-    'description':
-        'Soft Truffle Mini, freshly prepared and served from the counter.',
+    'description': 'Soft Truffle Mini, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -115,8 +110,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'truffle_pastry',
-    'description':
-        'Truffle Pastry, freshly prepared and served from the counter.',
+    'description': 'Truffle Pastry, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -132,8 +126,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'banana_cake_slice',
-    'description':
-        'Banana Cake Slice, freshly prepared and served from the counter.',
+    'description': 'Banana Cake Slice, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -149,8 +142,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'butter_cake_slice',
-    'description':
-        'Butter Cake Slice, freshly prepared and served from the counter.',
+    'description': 'Butter Cake Slice, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -166,8 +158,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'multiseed_cake_slice',
-    'description':
-        'Multiseed Cake Slice, freshly prepared and served from the counter.',
+    'description': 'Multiseed Cake Slice, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -183,8 +174,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'multiseed_cake_brick',
-    'description':
-        'Multiseed Cake Brick, freshly prepared and served from the counter.',
+    'description': 'Multiseed Cake Brick, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -200,8 +190,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'bread',
-    'description':
-        'Bread Slices, freshly prepared and served from the counter.',
+    'description': 'Bread Slices, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -249,8 +238,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'chocolate_croissant',
-    'description':
-        'Chocolate Croissant, freshly prepared and served from the counter.',
+    'description': 'Chocolate Croissant, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -266,8 +254,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'chocolate_ball',
-    'description':
-        'Chocolate Ball, freshly prepared and served from the counter.',
+    'description': 'Chocolate Ball, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -283,8 +270,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'chocolate_muffin',
-    'description':
-        'Chocolate Muffin, freshly prepared and served from the counter.',
+    'description': 'Chocolate Muffin, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -300,8 +286,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'coconut_cookies',
-    'description':
-        'Coconut Cookies, freshly prepared and served from the counter.',
+    'description': 'Coconut Cookies, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -317,8 +302,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A32,
     'isVeg': true,
     'displayModel': 'milk_donut',
-    'description':
-        'Milk Chocolate Donut, freshly prepared and served from the counter.',
+    'description': 'Milk Chocolate Donut, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Butter', 'Sugar', 'Eggs'],
   },
   {
@@ -334,8 +318,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A2B,
     'isVeg': true,
     'displayModel': 'paneer_patties',
-    'description':
-        'Paneer Patties, freshly prepared and served from the counter.',
+    'description': 'Paneer Patties, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Vegetables', 'Spices', 'Oil'],
   },
   {
@@ -351,8 +334,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A2B,
     'isVeg': true,
     'displayModel': 'paneer_patties_mini',
-    'description':
-        'Paneer Patties Mini, freshly prepared and served from the counter.',
+    'description': 'Paneer Patties Mini, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Vegetables', 'Spices', 'Oil'],
   },
   {
@@ -368,8 +350,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A2B,
     'isVeg': true,
     'displayModel': 'baked_samosa',
-    'description':
-        'Baked Samosa, freshly prepared and served from the counter.',
+    'description': 'Baked Samosa, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Vegetables', 'Spices', 'Oil'],
   },
   {
@@ -401,8 +382,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x8C5A2B,
     'isVeg': false,
     'displayModel': 'chicken_poppers',
-    'description':
-        'Chicken Poppers, freshly prepared and served from the counter.',
+    'description': 'Chicken Poppers, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Vegetables', 'Spices', 'Oil'],
   },
   {
@@ -450,8 +430,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'pizza_8inch',
-    'description':
-        '8 Inch Pizza, freshly prepared and served from the counter.',
+    'description': '8 Inch Pizza, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -467,8 +446,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': false,
     'displayModel': 'chicken_pizza',
-    'description':
-        'Chicken Pizza, freshly prepared and served from the counter.',
+    'description': 'Chicken Pizza, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -484,8 +462,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'loaded_veggies_pizza',
-    'description':
-        'Loaded Veggies Pizza, freshly prepared and served from the counter.',
+    'description': 'Loaded Veggies Pizza, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -501,8 +478,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'margherita_pizza',
-    'description':
-        'Margherita Pizza, freshly prepared and served from the counter.',
+    'description': 'Margherita Pizza, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -518,8 +494,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'paneer_tikka_pizza',
-    'description':
-        'Paneer Tikka Pizza, freshly prepared and served from the counter.',
+    'description': 'Paneer Tikka Pizza, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -535,8 +510,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'sundried_pesto_pizza',
-    'description':
-        'Sundried Pesto Pizza, freshly prepared and served from the counter.',
+    'description': 'Sundried Pesto Pizza, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -552,8 +526,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': false,
     'displayModel': 'chicken_burger',
-    'description':
-        'Chicken Burger, freshly prepared and served from the counter.',
+    'description': 'Chicken Burger, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -569,8 +542,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'classic_veg_burger',
-    'description':
-        'Classic Veg Burger, freshly prepared and served from the counter.',
+    'description': 'Classic Veg Burger, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -602,8 +574,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': false,
     'displayModel': 'chicken_sandwich',
-    'description':
-        'Chicken Sandwich, freshly prepared and served from the counter.',
+    'description': 'Chicken Sandwich, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -619,8 +590,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'paneer_sandwich',
-    'description':
-        'Paneer Sandwich, freshly prepared and served from the counter.',
+    'description': 'Paneer Sandwich, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -636,8 +606,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xC0392B,
     'isVeg': true,
     'displayModel': 'mumbaiya_sandwich',
-    'description':
-        'Mumbaiya Sandwich, freshly prepared and served from the counter.',
+    'description': 'Mumbaiya Sandwich, freshly prepared and served from the counter.',
     'ingredients': ['Flour', 'Cheese', 'Vegetables', 'Sauce'],
   },
   {
@@ -685,8 +654,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'butter_chicken',
-    'description':
-        'Butter Chicken, freshly prepared and served from the counter.',
+    'description': 'Butter Chicken, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -702,8 +670,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'chicken_handi',
-    'description':
-        'Chicken Handi, freshly prepared and served from the counter.',
+    'description': 'Chicken Handi, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -719,8 +686,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'kadhai_chicken',
-    'description':
-        'Kadhai Chicken, freshly prepared and served from the counter.',
+    'description': 'Kadhai Chicken, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -736,8 +702,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': true,
     'displayModel': 'kadhai_paneer',
-    'description':
-        'Kadhai Paneer, freshly prepared and served from the counter.',
+    'description': 'Kadhai Paneer, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -753,8 +718,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': true,
     'displayModel': 'paneer_butter_masala',
-    'description':
-        'Paneer Butter Masala, freshly prepared and served from the counter.',
+    'description': 'Paneer Butter Masala, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -770,8 +734,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'butter_chicken_combo',
-    'description':
-        'Butter Chicken Combo, freshly prepared and served from the counter.',
+    'description': 'Butter Chicken Combo, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -787,8 +750,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'chicken_handi_combo',
-    'description':
-        'Chicken Handi Combo, freshly prepared and served from the counter.',
+    'description': 'Chicken Handi Combo, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -804,8 +766,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': true,
     'displayModel': 'handi_paneer_combo',
-    'description':
-        'Handi Paneer Combo, freshly prepared and served from the counter.',
+    'description': 'Handi Paneer Combo, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -821,8 +782,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'kadhai_chicken_combo',
-    'description':
-        'Kadhai Chicken Combo, freshly prepared and served from the counter.',
+    'description': 'Kadhai Chicken Combo, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -838,8 +798,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': true,
     'displayModel': 'aglio_olio_pasta_veg',
-    'description':
-        'Aglio Olio Pasta (Veg), freshly prepared and served from the counter.',
+    'description': 'Aglio Olio Pasta (Veg), freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -871,8 +830,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': true,
     'displayModel': 'basil_pesto_pasta',
-    'description':
-        'Basil Pesto Pasta, freshly prepared and served from the counter.',
+    'description': 'Basil Pesto Pasta, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -920,8 +878,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E0B0,
     'isVeg': false,
     'displayModel': 'chicken_biryani',
-    'description':
-        'Chicken Biryani, freshly prepared and served from the counter.',
+    'description': 'Chicken Biryani, freshly prepared and served from the counter.',
     'ingredients': ['Spices', 'Cream', 'Tomato', 'Onion'],
   },
   {
@@ -953,8 +910,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xB3122A,
     'isVeg': true,
     'displayModel': 'baked_yogurt',
-    'description':
-        'Baked Yogurt, freshly prepared and served from the counter.',
+    'description': 'Baked Yogurt, freshly prepared and served from the counter.',
     'ingredients': ['Milk', 'Sugar'],
   },
   {
@@ -970,8 +926,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xB3122A,
     'isVeg': true,
     'displayModel': 'fruit_pudding',
-    'description':
-        'Fruit Pudding, freshly prepared and served from the counter.',
+    'description': 'Fruit Pudding, freshly prepared and served from the counter.',
     'ingredients': ['Milk', 'Sugar'],
   },
   {
@@ -987,8 +942,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E6D0,
     'isVeg': true,
     'displayModel': 'chocolate_shake',
-    'description':
-        'Chocolate Shake, freshly prepared and served from the counter.',
+    'description': 'Chocolate Shake, freshly prepared and served from the counter.',
     'ingredients': ['Milk', 'Ice', 'Sugar'],
   },
   {
@@ -1068,8 +1022,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E6D0,
     'isVeg': true,
     'displayModel': 'fresh_lime_soda',
-    'description':
-        'Fresh Lime Soda, freshly prepared and served from the counter.',
+    'description': 'Fresh Lime Soda, freshly prepared and served from the counter.',
     'ingredients': ['Milk', 'Ice', 'Sugar'],
   },
   {
@@ -1085,8 +1038,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0xF0E6D0,
     'isVeg': true,
     'displayModel': 'black_coffee',
-    'description':
-        'Black Coffee, freshly prepared and served from the counter.',
+    'description': 'Black Coffee, freshly prepared and served from the counter.',
     'ingredients': ['Milk', 'Ice', 'Sugar'],
   },
   {
@@ -1134,8 +1086,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x7AC143,
     'isVeg': true,
     'displayModel': 'papaya_salad',
-    'description':
-        'Papaya Salad, freshly prepared and served from the counter.',
+    'description': 'Papaya Salad, freshly prepared and served from the counter.',
     'ingredients': ['Fresh fruit'],
   },
   {
@@ -1151,8 +1102,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x7AC143,
     'isVeg': true,
     'displayModel': 'pineapple_papaya_salad',
-    'description':
-        'Pineapple Papaya Salad, freshly prepared and served from the counter.',
+    'description': 'Pineapple Papaya Salad, freshly prepared and served from the counter.',
     'ingredients': ['Fresh fruit'],
   },
   {
@@ -1168,8 +1118,7 @@ const menuProducts = <Map<String, dynamic>>[
     'accent': 0x7AC143,
     'isVeg': true,
     'displayModel': 'tropical_fruit_salad',
-    'description':
-        'Tropical Fruit Salad, freshly prepared and served from the counter.',
+    'description': 'Tropical Fruit Salad, freshly prepared and served from the counter.',
     'ingredients': ['Fresh fruit'],
   },
 ];
