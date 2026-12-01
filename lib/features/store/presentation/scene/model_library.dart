@@ -4,6 +4,7 @@ import 'package:three_js/three_js.dart' as three;
 import '../../domain/entities/product.dart';
 import 'product_package.dart';
 import 'scene_config.dart';
+import 'showcase_all.dart';
 
 /// Loads every GLB model the store is built from. A model that fails to load
 /// is simply missing, and the builder falls back to code-built shapes for it.
@@ -55,6 +56,13 @@ class ModelLibrary {
     'cake_slices': 'showcase',
     'fruit_muffin': 'showcase',
     'oatmeal_cookies': 'showcase',
+    'oat_cookie_stack': 'showcase',
+    'digestive_biscuits': 'showcase',
+    'chocolate_cake_slices': 'showcase',
+    'puff_pastry': 'showcase',
+    'nankhatai': 'showcase',
+    'choc_donut': 'showcase',
+    'walnut_brownie': 'showcase',
   };
 
   static const _names = [
@@ -77,6 +85,13 @@ class ModelLibrary {
     'cake_slices',
     'fruit_muffin',
     'oatmeal_cookies',
+    'oat_cookie_stack',
+    'digestive_biscuits',
+    'chocolate_cake_slices',
+    'puff_pastry',
+    'nankhatai',
+    'choc_donut',
+    'walnut_brownie',
     // café environment (tool/gen_environment_glb.js)
     'floor_herringbone',
     'ceiling',
@@ -96,13 +111,15 @@ class ModelLibrary {
 
   static Future<ModelLibrary> load() async {
     final models = <String, three.Object3D>{};
-    for (final n in _names) {
+    for (final n in [..._names, ...allShowcaseModels]) {
       // aisle shelves and fridge bays are only needed when the aisles are on
       if (!SceneConfig.showAisles &&
           (n == 'shelf_half' || n.startsWith('fridge_bay'))) {
         continue;
       }
-      final scene = await _scene('assets/models/${folderOf[n]}/$n.glb');
+      final scene = await _scene(
+        'assets/models/${folderOf[n] ?? 'showcase'}/$n.glb',
+      );
       if (scene != null) models[n] = scene;
     }
     // products: only the shape comes from the file, the printed label is

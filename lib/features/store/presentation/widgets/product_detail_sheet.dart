@@ -177,7 +177,7 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
     final basket = context.watch<BasketProvider>();
     final remaining = basket.remaining(p);
     final qty = remaining == 0 ? 0 : _qty.clamp(1, remaining);
-    final out = p.stock == 0;
+    final out = basket.availableStock(p) == 0;
     final allTaken = !out && remaining == 0;
     final side =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;

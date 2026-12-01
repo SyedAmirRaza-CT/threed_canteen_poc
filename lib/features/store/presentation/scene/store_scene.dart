@@ -16,6 +16,8 @@ import 'product_package.dart';
 import 'scene_config.dart';
 import 'scene_kit.dart';
 import 'scene_textures.dart';
+import 'showcase_all.dart';
+import 'showcase_pieces.dart';
 import 'store_builder.dart';
 
 /// Owns the 3D world: builds it, moves the first-person camera, picks
@@ -110,18 +112,16 @@ class StoreScene {
   double _showcaseSpin = 0;
   final three.Vector3 _showcaseFrom = three.Vector3();
 
-  /// Width and half height (metres) of each display model, to size its showcase.
-  static const _showcaseDims = <String, (double, double)>{
-    'cake_slices': (0.27, 0.07),
-    'fruit_muffin': (0.105, 0.0465),
-  };
-
   // Manual view of the showcased item: drag to turn it, tilt to see the top.
   double _showcaseUserYaw = 0;
   double _showcasePitch = _showcaseRestPitch;
+  double _restPitch = _showcaseRestPitch;
   double _showcaseZoom = 1;
   double _spinPausedUntil = 0;
   static const _showcaseRestPitch = 0.18;
+
+  /// Plated displays open looking almost straight down on the plate.
+  static const _plateRestPitch = 1.45;
 
   /// Drag on the showcased item: left/right turns it, up/down tilts it so the
   /// top (or the bottom) faces you. Auto-spin pauses for a moment.
@@ -141,7 +141,7 @@ class StoreScene {
   /// Back to the normal view with the slow spin.
   void resetShowcase() {
     _showcaseUserYaw = 0;
-    _showcasePitch = _showcaseRestPitch;
+    _showcasePitch = _restPitch;
     _showcaseZoom = 1;
     _spinPausedUntil = 0;
   }
@@ -235,6 +235,8 @@ class StoreScene {
             bg: AppColors.charcoal,
             fg: 0xFFFFFF,
           ),
+        for (final e in showcaseSections.entries)
+          'sec_${e.key}': (text: e.value.title, bg: 0x3B2A1E, fg: 0xF5E6CC),
         'canteen': (text: 'CANTEEN', bg: 0x3B2A1E, fg: 0xF5E6CC),
         'open': (text: 'OPEN', bg: 0x2E9E4F, fg: 0xFFFFFF),
         'fresh': (text: 'Fresh every day', bg: 0x3B2A1E, fg: 0xE9C98A),
@@ -361,6 +363,12 @@ class StoreScene {
     if (build == null) {
       _pendingShelf = quantities;
       return;
+    }
+    // plated displays: one unit leaves the plate per item taken
+    for (final e in build.displays.entries) {
+      final d = e.value;
+      final left = d.units.length - (quantities[e.key] ?? 0);
+      d.setVisibleCount(left.clamp(0, d.units.length));
     }
     for (final e in build.groups.entries) {
       final g = e.value;
@@ -636,12 +644,13 @@ class StoreScene {
     final template = _build?.templates[obj.template];
     if (template == null) return;
     _removeShowcase(restore: true);
-    final dim = _showcaseDims[obj.template] ?? (0.2, 0.05);
+    final dim = allShowcaseDims[obj.template] ?? (0.2, 0.05);
     final width = dim.$1, midHeight = dim.$2;
     final half = math.tan(_vfov * math.pi / 360);
     final frac = _showcaseLandscape ? 0.54 : 0.4;
     final s = (frac * 2 * half / width).clamp(0.5, 6.0);
-    final model = template.clone(true);
+    // copy of the plate as it stands now: units already bought stay gone
+    final model = obj.node.clone(true)..visible = true;
     model.scale.setValues(s, s, s);
     model.position.setValues(0, -midHeight * s, 0);
     final wrap = three.Group()..add(model);
@@ -652,13 +661,19 @@ class StoreScene {
         obj.node.position.y,
         obj.node.position.z,
       ),
+      rest: _plateRestPitch,
     );
     obj.node.visible = false;
     _showcaseHidden = obj.node;
   }
 
   /// Puts [wrap] on the camera, starting where [from] is in the world.
-  void _launchShowcase(three.Group wrap, three.Vector3 from) {
+  void _launchShowcase(
+    three.Group wrap,
+    three.Vector3 from, {
+    double rest = _showcaseRestPitch,
+  }) {
+    _restPitch = rest;
     wrap.scale.setValues(0.01, 0.01, 0.01);
     final dx = from.x - _pos.x,
         dy = from.y - SceneConfig.eyeHeight,

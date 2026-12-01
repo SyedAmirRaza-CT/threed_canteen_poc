@@ -176,7 +176,7 @@ class _LineTile extends StatelessWidget {
           QuantityStepper(
             value: line.quantity,
             min: 0,
-            max: p.stock,
+            max: provider.availableStock(p),
             onChanged: (v) =>
                 v < line.quantity ? provider.decrement(p) : provider.add(p),
           ),

@@ -143,13 +143,13 @@ function place(g, { yaw = 0, tx = 0, ty = 0, tz = 0 }) { const c = Math.cos(yaw)
 
 // ---- plate
 function plate() {
-  const pts = [[0, 0.0], [0.075, 0.0], [0.125, 0.018], [0.13, 0.03], [0.126, 0.0325], [0.12, 0.029], [0.09, 0.0125], [0, 0.0125]];
+  const pts = [[0, 0.0], [0.075, 0.0], [0.125, 0.018], [0.13, 0.03], [0.126, 0.0325], [0.12, 0.029], [0.09, 0.0125], [0, 0.0125]].map(([r, y]) => [r * 1.3, y]); // wide enough for a ring of slices
   return latheRaw(pts, 72);
 }
 const PLATE_TOP = 0.0125;
 
 // ---- one cake slice, apex at the origin, bisector along +x, base on y = 0
-const R = 0.095, HS = 0.066, THETA = 0.78, RIDGES = 15, LIP = 0.0028, RTOP = R + LIP, DOME = 0.0055, NR = 12, NV = 150, NU = 26;
+const R = 0.095, HS = 0.066, THETA = 0.78, RIDGES = 15, LIP = 0.0028, RTOP = R + LIP, DOME = 0.0055, NR = 12, NV = 60, NU = 20;
 // Every face of the slice is built from these two functions, so their edges
 // share exactly the same vertices and there are no gaps between faces.
 const wallR = (v) => R + 0.0011 * Math.sin(v * RIDGES * PI * 2) + (v > 0.86 ? LIP * Math.pow((v - 0.86) / 0.14, 1.5) : 0); // outer radius at height v = y / HS
@@ -214,18 +214,17 @@ const parts = []; // {name, mat, geo}
 parts.push({ name: 'plate', mat: 'plate', geo: plate() });
 const S = slice();
 // each slice: placement in plate space
-const placements = [
-  // A: cut face (layers) toward the viewer, apex to the back-left
-  { name: 'A', yaw: -0.2, tx: -0.082, tz: 0.018, shard: { x: 0.074, z: -0.012, yaw: 0.55, lean: 0.28 }, pine: { x: 0.052, z: 0.012 } },
-  // B: ribbed cream side toward the viewer (bisector pointing +z)
-  { name: 'B', yaw: -PI / 2 + 0.16, tx: 0.055, tz: -0.07, shard: { x: 0.07, z: 0.0, yaw: -0.35, lean: 0.35 }, pine: { x: 0.05, z: 0.012 } },
-];
+const SLICES = 7, APEX = 0.014;
+const placements = Array.from({ length: SLICES }, (_, k) => {
+  const th = 0.2 + (k / SLICES) * PI * 2; // direction the slice opens in (sin = x, cos = z)
+  return { name: String(k + 1), yaw: th - PI / 2, tx: Math.sin(th) * APEX, tz: Math.cos(th) * APEX, shard: { x: 0.074, z: -0.012, yaw: 0.55, lean: 0.28 }, pine: { x: 0.052, z: 0.012 } };
+});
 const clone = (g) => { const c = new Geo(); c.p = g.p.slice(); c.uv = g.uv.slice(); c.i = g.i.slice(); return c; };
 for (const pl of placements) {
   const T = { yaw: pl.yaw, tx: pl.tx, ty: PLATE_TOP, tz: pl.tz };
-  for (const g of S.layers) parts.push({ name: 'slice' + pl.name + '_layers', mat: 'layers', geo: place(clone(g), T) });
-  for (const g of S.ribbed) parts.push({ name: 'slice' + pl.name + '_ribbed', mat: 'creamRibbed', geo: place(clone(g), T) });
-  for (const g of S.cream) parts.push({ name: 'slice' + pl.name + '_cream', mat: 'cream', geo: place(clone(g), T) });
+  for (const g of S.layers) parts.push({ name: 'unit' + pl.name + '_layers', mat: 'layers', geo: place(clone(g), T) });
+  for (const g of S.ribbed) parts.push({ name: 'unit' + pl.name + '_ribbed', mat: 'creamRibbed', geo: place(clone(g), T) });
+  for (const g of S.cream) parts.push({ name: 'unit' + pl.name + '_cream', mat: 'cream', geo: place(clone(g), T) });
   // chocolate shard leaning on the cream, near the wide end
   const sh = shard(0.05, 0.046, 0.05, 0.004);
   xf(sh, (x, y, z) => { // lean back
@@ -233,12 +232,12 @@ for (const pl of placements) {
   });
   place(sh, { yaw: pl.shard.yaw, tx: pl.shard.x, ty: HS + 0.004, tz: pl.shard.z });
   place(sh, T);
-  parts.push({ name: 'slice' + pl.name + '_chocolate', mat: 'chocolate', geo: sh });
+  parts.push({ name: 'unit' + pl.name + '_chocolate', mat: 'chocolate', geo: sh });
   // pineapple chunk
-  const pa = pineapple(0.03 + (pl.name === 'A' ? 0.002 : 0));
+  const pa = pineapple(0.03 + (Number(pl.name) % 2 ? 0.002 : 0));
   place(pa, { tx: pl.pine.x, ty: HS + 0.013, tz: pl.pine.z });
   place(pa, T);
-  parts.push({ name: 'slice' + pl.name + '_pineapple', mat: 'pineapple', geo: pa });
+  parts.push({ name: 'unit' + pl.name + '_pineapple', mat: 'pineapple', geo: pa });
 }
 
 function normals(g) {

@@ -42,9 +42,7 @@ class _StorePageState extends State<StorePage> {
   void _onBasketChanged() {
     final added = _basket.addCounter != _seenAdds;
     _seenAdds = _basket.addCounter;
-    _scene?.syncShelf({
-      for (final l in _basket.basket.lines) l.product.id: l.quantity,
-    });
+    _scene?.syncShelf(_basket.basket.taken);
     _scene?.syncBasket(
       _basket.basket.lines,
       justAdded: added ? _basket.lastAdded?.id : null,

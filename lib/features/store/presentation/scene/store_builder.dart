@@ -10,6 +10,8 @@ import '../providers/store_provider.dart';
 import 'model_library.dart';
 import 'product_package.dart';
 import 'scene_config.dart';
+import 'showcase_all.dart';
+import 'showcase_pieces.dart';
 import 'scene_kit.dart';
 import 'scene_textures.dart';
 
@@ -79,6 +81,23 @@ class ProductGroup {
   }
 }
 
+/// The units of one plated display (meshes named `unit1_*`, `unit2_*`...),
+/// lowest first. Buying stock hides the highest ones.
+class DisplayStock {
+  DisplayStock(this.units);
+  final List<List<three.Object3D>> units;
+
+  /// Shows only the first [count] units.
+  void setVisibleCount(int count) {
+    for (var i = 0; i < units.length; i++) {
+      final show = i < count;
+      for (final m in units[i]) {
+        m.visible = show;
+      }
+    }
+  }
+}
+
 /// A standalone object (tree, bench, plant, planter...) that can be selected.
 class SceneObject {
   SceneObject(this.id, this.kind, this.node, {this.template});
@@ -137,6 +156,9 @@ class StoreBuild {
   final List<ShelfFace> faces = [];
   final List<Collider> colliders = [];
   final Map<String, ProductGroup> groups = {};
+
+  /// Plated display models by product id; their units come off as stock is bought.
+  final Map<String, DisplayStock> displays = {};
 }
 
 class _Place {
@@ -165,10 +187,20 @@ class StoreBuilder {
   /// the surrounding code for colliders, product spots and so on.
   bool _skipVisuals = false;
 
-  /// Display pieces in the cabinet are drawn larger than life so they read well.
-  static const _cakeScale = 1.35;
-  static const _muffinScale = 1.6;
   bool _gateGlb = false;
+
+  /// Groups the meshes of a plated display into units by their `unit<N>` name.
+  List<List<three.Object3D>> _unitsOf(three.Object3D root) {
+    final byIndex = <int, List<three.Object3D>>{};
+    root.traverse((o) {
+      final m = RegExp(r'^unit(\d+)').firstMatch(o.name);
+      if (m != null && o is three.Mesh) {
+        (byIndex[int.parse(m.group(1)!)] ??= []).add(o);
+      }
+    });
+    final keys = byIndex.keys.toList()..sort();
+    return [for (final k in keys) byIndex[k]!];
+  }
 
   /// Makes [node] a selectable object: taps on it report [id].
   void _register(
@@ -1258,8 +1290,8 @@ class StoreBuilder {
     // glass cabinets
     const shelfYs = [0.98, 1.3, 1.62];
     final specs = <({double side, List<String> ids})>[
-      (side: -1.0, ids: ['cake', 'donut', 'croissant', 'muffin']),
-      (side: 1.0, ids: ['sandwich', 'burger', 'yogurt', 'orange']),
+      (side: -1.0, ids: <String>[]),
+      (side: 1.0, ids: <String>[]),
     ];
     for (final c in specs) {
       final cx = c.side * cabCx;
@@ -1318,17 +1350,7 @@ class StoreBuilder {
         final y0 = shelfYs[l] + 0.0125;
         // the left cabinet keeps the left end of two shelves free for the
         // showcase pieces (cake plate on top, muffin below it)
-        var lead = 0.22;
-        if (c.side < 0 &&
-            l == shelfYs.length - 1 &&
-            models?.models['cake_slices'] != null) {
-          lead = 0.62;
-        }
-        if (c.side < 0 &&
-            l == shelfYs.length - 2 &&
-            models?.models['fruit_muffin'] != null) {
-          lead = 0.5;
-        }
+        const lead = 0.22;
         var x = cx - cabW / 2 + lead;
         final xEnd = cx + cabW / 2 - 0.22;
         var k = l;
@@ -1375,28 +1397,99 @@ class StoreBuilder {
       (_tagsZ[productId] ??= []).add([x, shelfY - 0.05, front - 0.06]);
     }
 
-    final leftEdge = -cabCx - cabW / 2;
-    final cake = models?.models['cake_slices'];
-    if (cake != null) {
-      final x = leftEdge + 0.33;
-      final o = _addModel(cake)
-        ..scale.setValues(_cakeScale, _cakeScale, _cakeScale)
-        ..position.setValues(x, shelfYs.last + 0.0125, front - 0.33);
-      _register('showcase', 'showcase_cake', o, template: 'cake_slices');
-      tag('pineapple_pastry', x, shelfYs.last);
-    }
-    final muffin = models?.models['fruit_muffin'];
-    if (muffin != null) {
-      final x = leftEdge + 0.3;
-      final o = _addModel(muffin)
-        ..scale.setValues(_muffinScale, _muffinScale, _muffinScale)
-        ..position.setValues(
-          x,
-          shelfYs[shelfYs.length - 2] + 0.0125,
-          front - 0.3,
+    const gap = 0.06;
+    final allUnits = <String, List<List<three.Object3D>>>{};
+    for (final entry in showcaseSections.entries) {
+      final sec = entry.value;
+      final pieces = <ShowcasePiece>[
+        for (final p in allShowcasePieces)
+          if (p.zone == entry.key && models?.models[p.model] != null) p,
+      ];
+      if (pieces.isEmpty) continue;
+      final shelfY = shelfYs[sec.shelf];
+      final cabLeft = sec.side * cabCx - cabW / 2;
+      double natural(ShowcasePiece p) =>
+          (allShowcaseDims[p.model]?.$1 ?? 0.3) * p.scale;
+      // the section sign takes the left end of the shelf, the food the rest
+      const signW = 0.9;
+      final cap = cabW - 0.25 - signW;
+      final sum = pieces.fold<double>(0, (a, p) => a + natural(p));
+      final nRows = sum + gap * (pieces.length - 1) <= cap ? 1 : 2;
+      final fit = math.min(
+        1.0,
+        (cap * nRows * 0.94 - gap * pieces.length) / sum,
+      );
+      final rows = List.generate(nRows, (_) => <ShowcasePiece>[]);
+      var ri = 0;
+      var used = 0.0;
+      for (final p in pieces) {
+        final w = natural(p) * fit;
+        if (used + w > cap && ri < nRows - 1 && used > 0) {
+          ri++;
+          used = 0;
+        }
+        rows[ri].add(p);
+        used += w + gap;
+      }
+      final signTex = textures.sign('sec_${entry.key}');
+      if (signTex != null) {
+        final sx = cabLeft + 0.15 + signW / 2;
+        _add(
+          SceneKit.plane(0.8, 0.2),
+          three.MeshBasicMaterial({three.MaterialProperty.map: signTex}),
+          sx,
+          shelfY + 0.2,
+          cz - 0.575,
         );
-      _register('showcase', 'showcase_muffin', o, template: 'fruit_muffin');
-      tag('fruit_muffin', x, shelfYs[shelfYs.length - 2]);
+      }
+      for (var r = 0; r < rows.length; r++) {
+        final row = rows[r];
+        if (row.isEmpty) continue;
+        final total =
+            row.fold<double>(0, (a, p) => a + natural(p) * fit) +
+            gap * (row.length - 1);
+        final x0 = cabLeft + 0.15 + signW + (cap - total) / 2;
+        final back = r > 0;
+        if (back) {
+          // a low riser so the back row shows above the front one
+          _add(
+            SceneKit.box(total + 0.1, 0.045, 0.5),
+            steel,
+            x0 + total / 2,
+            shelfY + 0.0125 + 0.0225,
+            front - 0.82,
+          );
+        }
+        var x = x0;
+        for (final p in row) {
+          final w = natural(p) * fit;
+          final cx2 = x + w / 2;
+          final sc = p.scale * fit;
+          // the base sits a hair above the shelf board (no z-fighting)
+          final o = _addModel(models!.models[p.model]!)
+            ..scale.setValues(sc, sc, sc)
+            ..position.setValues(
+              cx2,
+              shelfY + 0.0145 + (back ? 0.045 : 0),
+              front - (back ? 0.82 : 0.3),
+            );
+          _register('showcase', 'showcase_${p.model}', o, template: p.model);
+          (allUnits[p.productId] ??= []).addAll(_unitsOf(o));
+          if (back) {
+            (_tagsZ[p.productId] ??= []).add([
+              cx2,
+              shelfY + 0.12,
+              front - 0.58,
+            ]);
+          } else {
+            tag(p.productId, cx2, shelfY);
+          }
+          x += w + gap;
+        }
+      }
+    }
+    for (final e in allUnits.entries) {
+      _out.displays[e.key] = DisplayStock(e.value);
     }
     // the front bar; the side wings have their own colliders (see _counterWings)
     _out.colliders.add(

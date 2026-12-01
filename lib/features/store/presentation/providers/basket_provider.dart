@@ -30,6 +30,9 @@ class BasketProvider extends ChangeNotifier {
   int quantityOf(Product p) => _basket.quantityOf(p);
   int remaining(Product p) => _basket.remaining(p);
 
+  /// Stock left on the counter (before what is in the basket).
+  int availableStock(Product p) => _basket.availableStock(p);
+
   int add(Product p, [int quantity = 1]) {
     final added = _basket.add(p, quantity);
     if (added > 0) {
@@ -60,7 +63,7 @@ class BasketProvider extends ChangeNotifier {
     order = const ApiLoading();
     try {
       final placed = await _placeOrder(_basket);
-      _basket.clear();
+      _basket.commit(); // bought units stay off the counter
       order = ApiSuccess(placed);
     } catch (e) {
       order = ApiError(e.toString());

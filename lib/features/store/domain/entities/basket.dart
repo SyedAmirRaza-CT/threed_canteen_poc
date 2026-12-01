@@ -14,13 +14,30 @@ class BasketLine {
 class Basket {
   final Map<String, BasketLine> _lines = {};
 
+  /// Units already bought in earlier orders, by product id. They are gone from
+  /// the counter for good, so they also come off every product's stock.
+  final Map<String, int> _sold = {};
+
+  /// Units of [p] bought in earlier orders.
+  int soldOf(Product p) => _sold[p.id] ?? 0;
+
+  /// Stock still on the counter, not counting what is in the basket.
+  int availableStock(Product p) => p.stock - soldOf(p);
+
+  /// Units gone from the counter per product id: bought earlier plus in the basket.
+  Map<String, int> get taken => {
+    ..._sold,
+    for (final l in _lines.values)
+      l.product.id: (_sold[l.product.id] ?? 0) + l.quantity,
+  };
+
   List<BasketLine> get lines => _lines.values.toList(growable: false);
   bool get isEmpty => _lines.isEmpty;
 
   int quantityOf(Product p) => _lines[p.id]?.quantity ?? 0;
 
   /// How many more of [p] can still be added.
-  int remaining(Product p) => p.stock - quantityOf(p);
+  int remaining(Product p) => availableStock(p) - quantityOf(p);
 
   int get itemCount => _lines.values.fold(0, (a, l) => a + l.quantity);
   int get subtotal => _lines.values.fold(0, (a, l) => a + l.total);
@@ -48,4 +65,12 @@ class Basket {
   void remove(Product p) => _lines.remove(p.id);
 
   void clear() => _lines.clear();
+
+  /// The order went through: what was in the basket is sold for good.
+  void commit() {
+    for (final l in _lines.values) {
+      _sold[l.product.id] = (_sold[l.product.id] ?? 0) + l.quantity;
+    }
+    _lines.clear();
+  }
 }

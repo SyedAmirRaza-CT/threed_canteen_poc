@@ -1,4 +1,4 @@
-// Generates assets/models/showcase/fruit_muffin.glb from the reference photos in
+// Generates assets/models/parts/fruit_muffin.glb (one muffin; put on a plate by gen_plated_glb.js) from the reference photos in
 // D:\WORKSPACE\productImages\product56 (24 turntable frames of one muffin: a
 // golden domed top with red fruit pieces in a white fluted paper liner printed
 // with red and brown oval dots).
@@ -190,6 +190,6 @@ function writeGlb(file) {
   fs.writeFileSync(file, Buffer.concat([h, jh, jb, bh, bin]));
   console.log('wrote', path.relative(process.cwd(), file), total, 'bytes,', parts.length, 'parts');
 }
-writeGlb(path.join(__dirname, '..', 'assets', 'models', 'showcase', 'fruit_muffin.glb'));
+writeGlb(path.join(__dirname, '..', 'assets', 'models', 'parts', 'fruit_muffin.glb'));
 const dbg = path.join(__dirname, '..', 'build', 'muffin_textures');
 try { fs.mkdirSync(dbg, { recursive: true }); for (const [n, b] of Object.entries(TEX)) fs.writeFileSync(path.join(dbg, n + '.png'), b); } catch (e) { /* optional */ }

@@ -1,4 +1,4 @@
-// Generates assets/models/showcase/oatmeal_cookies.glb from the reference photos in
+// Generates assets/models/parts/choc_chunk_cookie.glb (one cookie; piled on a plate by gen_plated_glb.js) from the reference photos in
 // D:WORKSPACEproductImagesproduct16 (24 turntable frames of a heap of oatmeal
 // and dark chocolate chunk cookies: rough, golden brown, two stacked in the middle).
 //
@@ -127,18 +127,11 @@ function pose(g, { tx = 0, ty = 0, tz = 0, rx = 0, rz = 0, yaw = 0 }) {
   }
   return g;
 }
-// a heap: three on the table, two stacked in the middle, one leaning at the back and one on its edge at the right
-const POSES = [
-  { tx: -0.056, ty: 0.012, tz: 0.022, rz: 0.1, yaw: 0.4 },
-  { tx: 0.054, ty: 0.026, tz: 0.05, rz: -0.38, yaw: -0.3 },
-  { tx: 0.0, ty: 0.045, tz: -0.052, rx: -1.0, yaw: 0.2 },
-  { tx: 0.0, ty: 0.03, tz: 0.0, rz: 0.06, yaw: 1.0 },
-  { tx: 0.004, ty: 0.0495, tz: 0.003, rz: -0.05, yaw: 2.0 },
-  { tx: 0.092, ty: 0.047, tz: -0.005, rz: 1.2, yaw: 0.5 },
-];
+// ONE cookie; gen_plated_glb.js piles them up on the plate
+const POSES = [{ tx: 0, ty: 0.0085, tz: 0 }];
 const MATS = { cookie: { tex: 'cookie', rough: 0.92, metal: 0 } };
 const TEX = { cookie: cookieTexture() };
-const parts = POSES.map((p, i) => ({ name: 'cookie' + (i + 1), mat: 'cookie', geo: pose(cookie(i + 1), p) }));
+const parts = POSES.map((p, i) => ({ name: 'cookie', mat: 'cookie', geo: pose(cookie(i + 1), p) }));
 
 // ---------------------------------------------------------------- glTF writer
 function writeGlb(file) {
@@ -169,6 +162,6 @@ function writeGlb(file) {
   fs.writeFileSync(file, Buffer.concat([h, jh, jb, bh, bin]));
   console.log('wrote', path.relative(process.cwd(), file), total, 'bytes,', parts.length, 'parts');
 }
-writeGlb(path.join(__dirname, '..', 'assets', 'models', 'showcase', 'oatmeal_cookies.glb'));
+writeGlb(path.join(__dirname, '..', 'assets', 'models', 'parts', 'choc_chunk_cookie.glb'));
 const dbg = path.join(__dirname, '..', 'build', 'cookie_textures');
 try { fs.mkdirSync(dbg, { recursive: true }); for (const [n, b] of Object.entries(TEX)) fs.writeFileSync(path.join(dbg, n + '.png'), b); } catch (e) { /* optional */ }
