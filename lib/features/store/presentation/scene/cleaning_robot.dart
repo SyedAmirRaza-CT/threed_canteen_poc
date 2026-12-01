@@ -18,9 +18,9 @@ class _Dust {
 /// the service counter, sweeping up little patches of dust as it passes over
 /// them. The file has no baked animation, so the driving is done in code.
 ///
-/// Model: assets/models/cleaning_robot.glb (see assets/models/CREDITS.md).
+/// Model: assets/models/characters/cleaning_robot.glb (see assets/models/CREDITS.md).
 class CleaningRobot {
-  static const asset = 'assets/models/cleaning_robot.glb';
+  static const asset = 'assets/models/characters/cleaning_robot.glb';
 
   // The model's raw bounds (units are arbitrary): ~24.9 wide, base at y = -1.57.
   static const _rawWidth = 24.86;

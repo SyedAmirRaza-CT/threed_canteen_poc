@@ -1,4 +1,4 @@
-// Generates assets/models/cake_slices.glb: a plate with two slices of pineapple
+// Generates assets/models/showcase/cake_slices.glb: a plate with two slices of pineapple
 // vanilla cake (layered sponge and cream, ribbed whipped-cream side, a dark
 // chocolate shard and a pineapple chunk on each). Modelled from the reference
 // photos in D:\WORKSPACE\productImages\product29 (24 turntable frames of a
@@ -290,7 +290,7 @@ function writeGlb(file) {
   fs.writeFileSync(file, Buffer.concat([h, jh, jb, bh, bin]));
   console.log('wrote', path.relative(process.cwd(), file), total, 'bytes,', parts.length, 'parts');
 }
-const out = path.join(__dirname, '..', 'assets', 'models', 'cake_slices.glb');
+const out = path.join(__dirname, '..', 'assets', 'models', 'showcase', 'cake_slices.glb');
 writeGlb(out);
 // previews of the generated textures for checking
 const dbg = path.join(__dirname, '..', 'build', 'cake_textures');

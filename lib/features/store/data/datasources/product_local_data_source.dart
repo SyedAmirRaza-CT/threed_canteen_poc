@@ -62,7 +62,7 @@ class ProductLocalDataSource implements ProductDataSource {
       'color': 0xF3E6B8,
       'accent': 0xFFC93C,
       'isVeg': true,
-      // shown as the plated showcase cake (assets/models/cake_slices.glb)
+      // shown as the plated showcase cake (assets/models/showcase/cake_slices.glb)
       'displayModel': 'cake_slices',
       'description': 'Two slices of light vanilla sponge layered with whipped cream and juicy pineapple, finished with a dark chocolate garnish.',
       'ingredients': [
@@ -100,7 +100,7 @@ class ProductLocalDataSource implements ProductDataSource {
       'color': 0xE8B352,
       'accent': 0xC62828,
       'isVeg': true,
-      // shown as the muffin in the showcase (assets/models/fruit_muffin.glb)
+      // shown as the muffin in the showcase (assets/models/showcase/fruit_muffin.glb)
       'displayModel': 'fruit_muffin',
       'description': 'A soft golden muffin baked with juicy red fruit pieces, in a polka-dot paper cup.',
       'ingredients': ['Flour', 'Butter', 'Eggs', 'Sugar', 'Mixed fruit'],

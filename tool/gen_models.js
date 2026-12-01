@@ -10,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 
 const OUT = path.join(__dirname, '..', 'assets', 'models');
-fs.mkdirSync(path.join(OUT, 'products'), { recursive: true });
+const FOLDER = {'floor_herringbone':'environment','ceiling':'environment','wallpaper_wall':'environment','window':'environment','curtain':'environment','outside_ground':'environment','booth_sofa':'furniture','table_round':'furniture','table_square':'furniture','chair_green':'furniture','bench':'furniture','shelf_half':'fixtures','service_counter':'fixtures','checkout_counter':'fixtures','counter_wing':'fixtures','wall_display':'fixtures','fridge_bay_36':'fixtures','fridge_bay_29':'fixtures','water_dispenser':'fixtures','gate':'fixtures','ac_cassette':'fixtures','lamp':'lighting','counter_lamp':'lighting','pendant_globe':'lighting','pendant_cone':'lighting','linear_light':'lighting','plant':'decor','planter':'decor','tree':'decor','chef':'characters','cake_slices':'showcase','fruit_muffin':'showcase','oatmeal_cookies':'showcase'};
+for (const d of new Set([...Object.values(FOLDER), 'products'])) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
 // ---------------------------------------------------------------- materials
 const MATS = {};
@@ -530,21 +531,21 @@ const PRODUCTS = {
 };
 
 // ---------------------------------------------------------------- write everything
-writeGlb(path.join(OUT, 'service_counter.glb'), serviceCounter());
-writeGlb(path.join(OUT, 'fridge_bay_36.glb'), fridgeBay(3.6));
-writeGlb(path.join(OUT, 'fridge_bay_29.glb'), fridgeBay(2.9));
-writeGlb(path.join(OUT, 'chef.glb'), chef());
-writeGlb(path.join(OUT, 'gate.glb'), gate());
-writeGlb(path.join(OUT, 'checkout_counter.glb'), checkout());
-writeGlb(path.join(OUT, 'plant.glb'), plant());
-writeGlb(path.join(OUT, 'outside_ground.glb'), outsideGround());
-writeGlb(path.join(OUT, 'tree.glb'), tree());
-writeGlb(path.join(OUT, 'planter.glb'), planter());
-writeGlb(path.join(OUT, 'bench.glb'), bench());
-writeGlb(path.join(OUT, 'lamp.glb'), lamp());
-writeGlb(path.join(OUT, 'counter_lamp.glb'), counterLamp());
-writeGlb(path.join(OUT, 'wall_display.glb'), wallDisplay());
-writeGlb(path.join(OUT, 'counter_wing.glb'), counterWing());
+writeGlb(path.join(OUT, FOLDER.service_counter, 'service_counter.glb'), serviceCounter());
+writeGlb(path.join(OUT, FOLDER.fridge_bay_36, 'fridge_bay_36.glb'), fridgeBay(3.6));
+writeGlb(path.join(OUT, FOLDER.fridge_bay_29, 'fridge_bay_29.glb'), fridgeBay(2.9));
+writeGlb(path.join(OUT, FOLDER.chef, 'chef.glb'), chef());
+writeGlb(path.join(OUT, FOLDER.gate, 'gate.glb'), gate());
+writeGlb(path.join(OUT, FOLDER.checkout_counter, 'checkout_counter.glb'), checkout());
+writeGlb(path.join(OUT, FOLDER.plant, 'plant.glb'), plant());
+writeGlb(path.join(OUT, FOLDER.outside_ground, 'outside_ground.glb'), outsideGround());
+writeGlb(path.join(OUT, FOLDER.tree, 'tree.glb'), tree());
+writeGlb(path.join(OUT, FOLDER.planter, 'planter.glb'), planter());
+writeGlb(path.join(OUT, FOLDER.bench, 'bench.glb'), bench());
+writeGlb(path.join(OUT, FOLDER.lamp, 'lamp.glb'), lamp());
+writeGlb(path.join(OUT, FOLDER.counter_lamp, 'counter_lamp.glb'), counterLamp());
+writeGlb(path.join(OUT, FOLDER.wall_display, 'wall_display.glb'), wallDisplay());
+writeGlb(path.join(OUT, FOLDER.counter_wing, 'counter_wing.glb'), counterWing());
 for (const [kind, make] of Object.entries(PRODUCTS)) {
   const root = new Node('product_' + kind);
   root.put('label', make(), 0, 0, 0, 'product');

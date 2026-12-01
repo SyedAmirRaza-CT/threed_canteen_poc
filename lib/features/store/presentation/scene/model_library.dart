@@ -19,6 +19,44 @@ class ModelLibrary {
   /// How many product shapes were loaded from GLB.
   final int productCount;
 
+  /// Sub-folder of assets/models/ each scene model lives in
+  /// (environment, furniture, fixtures, lighting, decor, characters, showcase).
+  static const folderOf = <String, String>{
+    'floor_herringbone': 'environment',
+    'ceiling': 'environment',
+    'wallpaper_wall': 'environment',
+    'window': 'environment',
+    'curtain': 'environment',
+    'outside_ground': 'environment',
+    'booth_sofa': 'furniture',
+    'table_round': 'furniture',
+    'table_square': 'furniture',
+    'chair_green': 'furniture',
+    'bench': 'furniture',
+    'shelf_half': 'fixtures',
+    'service_counter': 'fixtures',
+    'checkout_counter': 'fixtures',
+    'counter_wing': 'fixtures',
+    'wall_display': 'fixtures',
+    'fridge_bay_36': 'fixtures',
+    'fridge_bay_29': 'fixtures',
+    'water_dispenser': 'fixtures',
+    'gate': 'fixtures',
+    'ac_cassette': 'fixtures',
+    'lamp': 'lighting',
+    'counter_lamp': 'lighting',
+    'pendant_globe': 'lighting',
+    'pendant_cone': 'lighting',
+    'linear_light': 'lighting',
+    'plant': 'decor',
+    'planter': 'decor',
+    'tree': 'decor',
+    'chef': 'characters',
+    'cake_slices': 'showcase',
+    'fruit_muffin': 'showcase',
+    'oatmeal_cookies': 'showcase',
+  };
+
   static const _names = [
     'shelf_half',
     'service_counter',
@@ -64,7 +102,7 @@ class ModelLibrary {
           (n == 'shelf_half' || n.startsWith('fridge_bay'))) {
         continue;
       }
-      final scene = await _scene('assets/models/$n.glb');
+      final scene = await _scene('assets/models/${folderOf[n]}/$n.glb');
       if (scene != null) models[n] = scene;
     }
     // products: only the shape comes from the file, the printed label is

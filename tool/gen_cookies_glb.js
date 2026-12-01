@@ -1,4 +1,4 @@
-// Generates assets/models/oatmeal_cookies.glb from the reference photos in
+// Generates assets/models/showcase/oatmeal_cookies.glb from the reference photos in
 // D:WORKSPACEproductImagesproduct16 (24 turntable frames of a heap of oatmeal
 // and dark chocolate chunk cookies: rough, golden brown, two stacked in the middle).
 //
@@ -169,6 +169,6 @@ function writeGlb(file) {
   fs.writeFileSync(file, Buffer.concat([h, jh, jb, bh, bin]));
   console.log('wrote', path.relative(process.cwd(), file), total, 'bytes,', parts.length, 'parts');
 }
-writeGlb(path.join(__dirname, '..', 'assets', 'models', 'oatmeal_cookies.glb'));
+writeGlb(path.join(__dirname, '..', 'assets', 'models', 'showcase', 'oatmeal_cookies.glb'));
 const dbg = path.join(__dirname, '..', 'build', 'cookie_textures');
 try { fs.mkdirSync(dbg, { recursive: true }); for (const [n, b] of Object.entries(TEX)) fs.writeFileSync(path.join(dbg, n + '.png'), b); } catch (e) { /* optional */ }

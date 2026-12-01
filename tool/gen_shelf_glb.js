@@ -1,4 +1,4 @@
-// Generates assets/models/shelf_half.glb: one face of the store's wooden
+// Generates assets/models/fixtures/shelf_half.glb: one face of the store's wooden
 // gondola shelf (face looks toward +x, the back panel is at x = 0, length runs
 // along z and is centred on 0). Two of them back to back make a double sided
 // aisle unit. Run:  node tool/gen_shelf_glb.js
@@ -134,6 +134,6 @@ header.writeUInt32LE(2, 4);
 header.writeUInt32LE(total, 8);
 const jh = Buffer.alloc(8); jh.writeUInt32LE(jsonBuf.length, 0); jh.write('JSON', 4, 'ascii');
 const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length, 0); bh.write('BIN\0', 4, 'ascii');
-const out = path.join(__dirname, '..', 'assets', 'models', 'shelf_half.glb');
+const out = path.join(__dirname, '..', 'assets', 'models', 'fixtures', 'shelf_half.glb');
 fs.writeFileSync(out, Buffer.concat([header, jh, jsonBuf, bh, bin]));
 console.log('wrote', out, total, 'bytes');

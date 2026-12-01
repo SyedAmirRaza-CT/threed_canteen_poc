@@ -66,6 +66,13 @@ flutter:
 
   assets:
     - assets/models/
+    - assets/models/environment/
+    - assets/models/furniture/
+    - assets/models/fixtures/
+    - assets/models/lighting/
+    - assets/models/decor/
+    - assets/models/characters/
+    - assets/models/showcase/
     - assets/models/products/
 
   # To add assets to your application, add an assets section, like this:

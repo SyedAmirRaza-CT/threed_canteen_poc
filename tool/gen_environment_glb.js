@@ -443,7 +443,9 @@ function writeGlb(name, parts) {
   const h = Buffer.alloc(12); h.write('glTF', 0, 'ascii'); h.writeUInt32LE(2, 4); h.writeUInt32LE(total, 8);
   const jh = Buffer.alloc(8); jh.writeUInt32LE(jb.length, 0); jh.write('JSON', 4, 'ascii');
   const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length, 0); bh.write('BIN\0', 4, 'ascii');
-  const file = path.join(OUT, name + '.glb');
+  const FOLDER = {'floor_herringbone':'environment','ceiling':'environment','wallpaper_wall':'environment','window':'environment','curtain':'environment','outside_ground':'environment','booth_sofa':'furniture','table_round':'furniture','table_square':'furniture','chair_green':'furniture','bench':'furniture','shelf_half':'fixtures','service_counter':'fixtures','checkout_counter':'fixtures','counter_wing':'fixtures','wall_display':'fixtures','fridge_bay_36':'fixtures','fridge_bay_29':'fixtures','water_dispenser':'fixtures','gate':'fixtures','ac_cassette':'fixtures','lamp':'lighting','counter_lamp':'lighting','pendant_globe':'lighting','pendant_cone':'lighting','linear_light':'lighting','plant':'decor','planter':'decor','tree':'decor','chef':'characters','cake_slices':'showcase','fruit_muffin':'showcase','oatmeal_cookies':'showcase'};
+  const file = path.join(OUT, FOLDER[name], name + '.glb');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.concat([h, jh, jb, bh, bin]));
   console.log('wrote', path.relative(process.cwd(), file), total, 'bytes,', Object.keys(groups).length, 'meshes');
 }
