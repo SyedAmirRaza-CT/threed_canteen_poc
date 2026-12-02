@@ -56,7 +56,8 @@ class StoreScene {
       enableShadowMap: false,
       stencil: false,
       antialias: true,
-      screenResolution: pixelRatio.clamp(1.0, 3.0),
+      // 3x pixels cost ~2.25x the fill work of 2x with little visible gain
+      screenResolution: pixelRatio.clamp(1.0, 2.0),
     ),
     onSetupComplete: _markReady,
     setup: _setup,
@@ -228,6 +229,9 @@ class StoreScene {
       sun.position.setValues(6, 14, 10);
       threeJs.scene.add(sun);
 
+      final modelsFuture = ModelLibrary.load(); // runs while textures draw
+      final robot = CleaningRobot();
+      final robotFuture = robot.load(threeJs.scene);
       final textures = await SceneTextures.create({
         for (final c in catalog.categories)
           c.id: (
@@ -247,15 +251,15 @@ class StoreScene {
       }, catalog.products);
       _textures = textures;
       // every GLB model (shelves, counters, fridges, chefs, gate, products)
-      final models = await ModelLibrary.load();
+      final models = await modelsFuture;
+      _models = models;
       debugPrint(
         'GLB MODELS: ${models.models.keys.join(', ')} | products from GLB: ${models.productCount}',
       );
-      _build = StoreBuilder(catalog, textures, models: models).build();
+      _build = await StoreBuilder(catalog, textures, models: models).build();
       threeJs.scene.add(_build!.root);
       // GLB robot vacuum that sweeps the floor (skipped quietly if it fails)
-      final robot = CleaningRobot();
-      await robot.load(threeJs.scene);
+      await robotFuture;
       _robot = robot;
       if (_pendingShelf != null) syncShelf(_pendingShelf!);
 
@@ -353,12 +357,23 @@ class StoreScene {
       _pendingLines = lines;
       return;
     }
-    held.sync(lines, justAdded: justAdded);
+    // a plated product has no package label until it goes in the basket
+    final tex = _textures;
+    if (tex == null) {
+      held.sync(lines, justAdded: justAdded);
+      return;
+    }
+    tex
+        .ensureProducts(labels: [for (final l in lines) l.product.id])
+        .then((_) {
+          if (!_disposed) held.sync(lines, justAdded: justAdded);
+        });
   }
 
   /// Hides one shelf copy per unit in the basket (the one you tapped first,
   /// then its neighbours) and puts copies back when they leave the basket.
   void syncShelf(Map<String, int> quantities) {
+    _lastShelf = quantities;
     final build = _build;
     if (build == null) {
       _pendingShelf = quantities;
@@ -598,9 +613,85 @@ class StoreScene {
       held.layout(threeJs.width / threeJs.height, _vfov);
     }
     _updateShowcase(dt);
+    _updateCulling(dt);
     _robot?.update(dt);
     _updateMarker();
     _updateAisle();
+  }
+
+  // ---- view culling ------------------------------------------------------
+
+  ModelLibrary? _models;
+  int _loading = 0;
+  Map<String, int> _lastShelf = const {};
+
+  /// Counter displays load their GLB only when the shopper is close and facing
+  /// them (3 at a time, nearest first), so start-up has no heavy models.
+  void _updateLazyLoading() {
+    final lib = _models, build = _build;
+    if (lib == null || build == null || _loading >= 3) return;
+    final fx = -math.sin(_yaw), fz = -math.cos(_yaw);
+    final due = <(double, LazyShowcase)>[];
+    for (final l in build.lazy) {
+      if (l.started) continue;
+      final dx = l.holder.position.x - _pos.x;
+      final dz = l.holder.position.z - _pos.z;
+      final d2 = dx * dx + dz * dz;
+      final ahead = dx * fx + dz * fz > -2;
+      if (d2 < 9 * 9 || (ahead && d2 < 17 * 17)) due.add((d2, l));
+    }
+    if (due.isEmpty) return;
+    due.sort((a, b) => a.$1.compareTo(b.$1));
+    for (final e in due) {
+      if (_loading >= 3) break;
+      final l = e.$2;
+      l.started = true;
+      _loading++;
+      lib.ensure(l.model).then((src) {
+        _loading--;
+        if (_disposed || src == null) return;
+        l.attach(src);
+        l.loaded = true;
+        syncShelf(_lastShelf); // re-apply stock for the new units
+      }).catchError((Object _) {
+        _loading--;
+      });
+    }
+  }
+
+  double _cullTimer = 0;
+  List<({three.Object3D node, double radius})>? _cullables;
+
+  /// Only what the shopper can see is drawn: objects behind the camera or too
+  /// far away are switched off (three.js already skips what is outside the view
+  /// cone per mesh; this also skips whole models and their child traversal).
+  /// Runs a few times a second, not every frame.
+  void _updateCulling(double dt) {
+    _cullTimer -= dt;
+    if (_cullTimer > 0) return;
+    _cullTimer = 0.1;
+    final build = _build;
+    if (build == null) return;
+    _updateLazyLoading();
+    final list = _cullables ??= [
+      for (final o in build.objects)
+        (node: o.node, radius: o.kind == 'tree' ? 5.0 : 2.5),
+      for (final l in build.lamps) (node: l.node, radius: 2.0),
+    ];
+    final fx = -math.sin(_yaw), fz = -math.cos(_yaw);
+    // inside, anything past the far wall (about 30 m) cannot matter
+    final far = _phase == StorePhase.inside ? 32.0 : 70.0;
+    for (final c in list) {
+      final n = c.node;
+      if (identical(n, _showcaseHidden)) continue; // owned by the showcase
+      final dx = n.position.x - _pos.x, dz = n.position.z - _pos.z;
+      final dist2 = dx * dx + dz * dz;
+      final behind = dx * fx + dz * fz < -c.radius;
+      final tooFar = dist2 > far * far;
+      // never hide something right next to the camera
+      final show = dist2 < c.radius * c.radius || (!behind && !tooFar);
+      if (n.visible != show) n.visible = show;
+    }
   }
 
   // ---- product showcase ---------------------------------------------------
@@ -641,8 +732,7 @@ class StoreScene {
   void _beginObjectShowcase(
     ({Product product, three.Object3D node, String template}) obj,
   ) {
-    final template = _build?.templates[obj.template];
-    if (template == null) return;
+    if (obj.node.children.isEmpty) return; // its model is not loaded yet
     _removeShowcase(restore: true);
     final dim = allShowcaseDims[obj.template] ?? (0.2, 0.05);
     final width = dim.$1, midHeight = dim.$2;

@@ -18,11 +18,13 @@ class SceneTextures {
     this.oak,
     this.walnut,
     this.slats,
+    this._products,
   );
 
   final Map<String, three.Texture> _signs;
   final Map<String, three.Texture> _labels;
   final Map<String, three.Texture> _tags;
+  final Map<String, Product> _products;
 
   /// Wood plank floor (repeats), light oak and dark walnut grain for
   /// furniture, and vertical wall slats (repeats).
@@ -47,20 +49,20 @@ class SceneTextures {
     Map<String, ({String text, int bg, int fg})> signs,
     List<Product> products,
   ) async {
-    final out = <String, three.Texture>{};
-    for (final e in signs.entries) {
-      out[e.key] = await _sign(e.value.text, e.value.bg, e.value.fg);
-    }
-    final labels = <String, three.Texture>{};
-    final tags = <String, three.Texture>{};
-    for (final p in products) {
-      if (!_isFruit(p.kind)) labels[p.id] = await _label(p);
-      tags[p.id] = await _tag(p);
-    }
+    // signs are independent, so draw them all at once
+    final keys = signs.keys.toList();
+    final drawn = await Future.wait([
+      for (final e in signs.values) _sign(e.text, e.bg, e.fg),
+    ]);
+    final out = <String, three.Texture>{
+      for (var i = 0; i < keys.length; i++) keys[i]: drawn[i],
+    };
+    // Product labels and price tags are NOT made here: only the products that
+    // are actually placed in the store need them (see [ensureProducts]).
     return SceneTextures._(
       out,
-      labels,
-      tags,
+      {},
+      {},
       _grain(
         const [0xC9A06A, 0xBF9560, 0xD2A672, 0xB98C58, 0xC59A66],
         planks: 4,
@@ -74,7 +76,31 @@ class SceneTextures {
         joints: false,
         n: 128,
       ),
+      {for (final p in products) p.id: p},
     );
+  }
+
+  /// Draws the package label (when [labels]) and price tag of just these
+  /// products, [batch] at a time, skipping the ones already made.
+  Future<void> ensureProducts({
+    Iterable<String> labels = const [],
+    Iterable<String> tags = const [],
+    int batch = 12,
+  }) async {
+    final jobs = <Future<void> Function()>[];
+    for (final id in labels.toSet()) {
+      final p = _products[id];
+      if (p == null || _isFruit(p.kind) || _labels.containsKey(id)) continue;
+      jobs.add(() async => _labels[id] = await _label(p));
+    }
+    for (final id in tags.toSet()) {
+      final p = _products[id];
+      if (p == null || _tags.containsKey(id)) continue;
+      jobs.add(() async => _tags[id] = await _tag(p));
+    }
+    for (var i = 0; i < jobs.length; i += batch) {
+      await Future.wait([for (final j in jobs.skip(i).take(batch)) j()]);
+    }
   }
 
   /// Soft round white-to-transparent gradient (the light pool under a lamp).
@@ -232,7 +258,7 @@ class SceneTextures {
       h,
       mipmaps: true,
     );
-    t.anisotropy = 8;
+    t.anisotropy = 4;
     return t;
   }
 

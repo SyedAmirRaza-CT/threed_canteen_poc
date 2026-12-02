@@ -159,6 +159,23 @@ class StoreBuild {
 
   /// Plated display models by product id; their units come off as stock is bought.
   final Map<String, DisplayStock> displays = {};
+
+  /// Counter displays whose GLB is loaded only when the shopper is near.
+  final List<LazyShowcase> lazy = [];
+}
+
+/// A counter display that stands empty until its model is loaded.
+class LazyShowcase {
+  LazyShowcase(this.model, this.holder, this.attach);
+
+  /// GLB name (also the key in [ModelLibrary]).
+  final String model;
+  final three.Object3D holder;
+
+  /// Puts a styled clone of the loaded model into [holder].
+  final void Function(three.Object3D src) attach;
+  bool started = false;
+  bool loaded = false;
 }
 
 class _Place {
@@ -220,6 +237,17 @@ class StoreBuilder {
     int? shirt,
     three.Material? pot,
   }) {
+    final m = _cloneModel(src, shirt: shirt, pot: pot);
+    _root.add(m);
+    return m;
+  }
+
+  /// Clone of [src] with the store's materials, not yet added to the scene.
+  three.Object3D _cloneModel(
+    three.Object3D src, {
+    int? shirt,
+    three.Material? pot,
+  }) {
     final m = src.clone(true);
     m.traverse((o) {
       if (o is three.Mesh) {
@@ -237,7 +265,6 @@ class StoreBuilder {
         }
       }
     });
-    _root.add(m);
     return m;
   }
 
@@ -256,7 +283,7 @@ class StoreBuilder {
         three.MaterialProperty.roughness: rough,
       });
 
-  StoreBuild build() {
+  Future<StoreBuild> build() async {
     _out = StoreBuild(three.Group());
     _out.templates.addAll(models?.models ?? const {});
     _outside();
@@ -271,7 +298,7 @@ class StoreBuilder {
     _plants();
     if (SceneConfig.showAisles) _shelves();
     if (SceneConfig.showWallDisplays) _wallDisplays();
-    _buildProducts();
+    await _buildProducts();
     return _out;
   }
 
@@ -1398,12 +1425,12 @@ class StoreBuilder {
     }
 
     const gap = 0.06;
-    final allUnits = <String, List<List<three.Object3D>>>{};
+    final allUnits = <String, DisplayStock>{};
     for (final entry in showcaseSections.entries) {
       final sec = entry.value;
       final pieces = <ShowcasePiece>[
         for (final p in allShowcasePieces)
-          if (p.zone == entry.key && models?.models[p.model] != null) p,
+          if (p.zone == entry.key && models != null) p,
       ];
       if (pieces.isEmpty) continue;
       final shelfY = shelfYs[sec.shelf];
@@ -1466,15 +1493,25 @@ class StoreBuilder {
           final cx2 = x + w / 2;
           final sc = p.scale * fit;
           // the base sits a hair above the shelf board (no z-fighting)
-          final o = _addModel(models!.models[p.model]!)
+          // an empty holder now; the model itself is loaded when the shopper
+          // comes near (see StoreScene._updateLazyLoading)
+          final o = three.Group()
             ..scale.setValues(sc, sc, sc)
             ..position.setValues(
               cx2,
               shelfY + 0.0145 + (back ? 0.045 : 0),
               front - (back ? 0.82 : 0.3),
             );
+          _root.add(o);
           _register('showcase', 'showcase_${p.model}', o, template: p.model);
-          (allUnits[p.productId] ??= []).addAll(_unitsOf(o));
+          final stock = allUnits[p.productId] ??= DisplayStock([]);
+          _out.lazy.add(
+            LazyShowcase(p.model, o, (src) {
+              final m = _cloneModel(src);
+              o.add(m);
+              stock.units.addAll(_unitsOf(m));
+            }),
+          );
           if (back) {
             (_tagsZ[p.productId] ??= []).add([
               cx2,
@@ -1488,9 +1525,7 @@ class StoreBuilder {
         }
       }
     }
-    for (final e in allUnits.entries) {
-      _out.displays[e.key] = DisplayStock(e.value);
-    }
+    _out.displays.addAll(allUnits);
     // the front bar; the side wings have their own colliders (see _counterWings)
     _out.colliders.add(
       Collider(-half - 0.1, half + 0.1, cz - depth / 2, front + 0.05),
@@ -2177,11 +2212,16 @@ class StoreBuilder {
   }
 
   /// One InstancedMesh per product (one draw call each) + one per price tag.
-  void _buildProducts() {
+  Future<void> _buildProducts() async {
     final byProduct = <String, List<_Place>>{};
     for (final p in _places) {
       byProduct.putIfAbsent(p.product.id, () => []).add(p);
     }
+    // draw labels and price tags only for what is really on a shelf
+    await textures.ensureProducts(
+      labels: byProduct.keys,
+      tags: [..._tags.keys, ..._tagsZ.keys],
+    );
     final m = three.Matrix4();
     final q = three.Quaternion();
     final pos = three.Vector3();

@@ -111,22 +111,33 @@ class ModelLibrary {
 
   static Future<ModelLibrary> load() async {
     final models = <String, three.Object3D>{};
-    for (final n in [..._names, ...allShowcaseModels]) {
-      // aisle shelves and fridge bays are only needed when the aisles are on
-      if (!SceneConfig.showAisles &&
-          (n == 'shelf_half' || n.startsWith('fridge_bay'))) {
-        continue;
-      }
-      final scene = await _scene(
-        'assets/models/${folderOf[n] ?? 'showcase'}/$n.glb',
-      );
+    // Load everything concurrently (was one file after another): the file
+    // reads and decodes overlap, which cuts the start-up time a lot.
+    final names = <String>{
+      for (final n in _names)
+        // counter displays load later, when the shopper gets close ([ensure])
+        if (!allShowcaseModels.contains(n))
+          // aisle shelves and fridge bays are only needed when the aisles are on
+          if (SceneConfig.showAisles ||
+              !(n == 'shelf_half' || n.startsWith('fridge_bay')))
+            n,
+    };
+    final kinds = ProductKind.values;
+    final results = await Future.wait([
+      for (final n in names)
+        _scene('assets/models/${folderOf[n] ?? 'showcase'}/$n.glb'),
+      for (final k in kinds) _scene('assets/models/products/${k.name}.glb'),
+    ]);
+    var i = 0;
+    for (final n in names) {
+      final scene = results[i++];
       if (scene != null) models[n] = scene;
     }
     // products: only the shape comes from the file, the printed label is
     // still drawn in code, so the geometry is handed to PackageSpec.
     var products = 0;
-    for (final k in ProductKind.values) {
-      final scene = await _scene('assets/models/products/${k.name}.glb');
+    for (final k in kinds) {
+      final scene = results[i++];
       three.BufferGeometry? geo;
       scene?.traverse((o) {
         if (geo == null && o is three.Mesh) geo = o.geometry;
@@ -137,6 +148,20 @@ class ModelLibrary {
       }
     }
     return ModelLibrary._(models, products);
+  }
+
+  final Map<String, Future<three.Object3D?>> _pending = {};
+
+  /// Loads a counter display model on demand (once; later calls share it).
+  Future<three.Object3D?> ensure(String name) {
+    final have = models[name];
+    if (have != null) return Future.value(have);
+    return _pending[name] ??= _scene(
+      'assets/models/${folderOf[name] ?? 'showcase'}/$name.glb',
+    ).then((s) {
+      if (s != null) models[name] = s;
+      return s;
+    });
   }
 
   static Future<three.Object3D?> _scene(String asset) async {
