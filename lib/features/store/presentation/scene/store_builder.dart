@@ -81,21 +81,64 @@ class ProductGroup {
   }
 }
 
-/// The units of one plated display (meshes named `unit1_*`, `unit2_*`...),
-/// lowest first. Buying stock hides the highest ones.
+/// The units of one plated display. The whole plate is a few merged meshes whose
+/// vertices carry a `_unit` number (1, 2, 3...), so a plate with 15 pieces is
+/// still only a handful of draw calls. Buying stock hides the highest units by
+/// collapsing their vertices to a point; putting them back restores them.
 class DisplayStock {
-  DisplayStock(this.units);
-  final List<List<three.Object3D>> units;
+  final List<_StockMesh> _meshes = [];
+  int unitCount = 0;
+  int _want = 1 << 30;
+
+  /// Picks the stock meshes out of a freshly loaded plate model.
+  void addModel(three.Object3D root) {
+    root.traverse((o) {
+      if (o is! three.Mesh) return;
+      final g = o.geometry;
+      final unit = g?.attributes['_unit'];
+      final pos = g?.attributes['position'];
+      if (g == null || unit == null || pos == null) return;
+      final n = unit.count;
+      final ids = Int32List(n);
+      for (var i = 0; i < n; i++) {
+        ids[i] = unit.array[i].round();
+        if (ids[i] > unitCount) unitCount = ids[i];
+      }
+      final orig = Float32List(n * 3);
+      for (var i = 0; i < n * 3; i++) {
+        orig[i] = pos.array[i].toDouble();
+      }
+      _meshes.add(_StockMesh(pos, ids, orig));
+    });
+    _apply();
+  }
 
   /// Shows only the first [count] units.
   void setVisibleCount(int count) {
-    for (var i = 0; i < units.length; i++) {
-      final show = i < count;
-      for (final m in units[i]) {
-        m.visible = show;
+    if (count == _want) return;
+    _want = count;
+    _apply();
+  }
+
+  void _apply() {
+    for (final m in _meshes) {
+      final arr = m.pos.array;
+      for (var v = 0; v < m.ids.length; v++) {
+        final hide = m.ids[v] > _want;
+        for (var k = 0; k < 3; k++) {
+          arr[v * 3 + k] = hide ? 0.0 : m.orig[v * 3 + k];
+        }
       }
+      m.pos.needsUpdate = true;
     }
   }
+}
+
+class _StockMesh {
+  _StockMesh(this.pos, this.ids, this.orig);
+  final three.BufferAttribute pos;
+  final Int32List ids;
+  final Float32List orig;
 }
 
 /// A standalone object (tree, bench, plant, planter...) that can be selected.
@@ -216,19 +259,6 @@ class StoreBuilder {
   bool _skipVisuals = false;
 
   bool _gateGlb = false;
-
-  /// Groups the meshes of a plated display into units by their `unit<N>` name.
-  List<List<three.Object3D>> _unitsOf(three.Object3D root) {
-    final byIndex = <int, List<three.Object3D>>{};
-    root.traverse((o) {
-      final m = RegExp(r'^unit(\d+)').firstMatch(o.name);
-      if (m != null && o is three.Mesh) {
-        (byIndex[int.parse(m.group(1)!)] ??= []).add(o);
-      }
-    });
-    final keys = byIndex.keys.toList()..sort();
-    return [for (final k in keys) byIndex[k]!];
-  }
 
   /// Makes [node] a selectable object: taps on it report [id].
   void _register(
@@ -1552,12 +1582,12 @@ class StoreBuilder {
             ..position.setValues(cx2, yTop, zc);
           _root.add(o);
           _register('showcase', 'showcase_${p.model}', o, template: p.model);
-          final stock = allUnits[p.productId] ??= DisplayStock([]);
+          final stock = allUnits[p.productId] ??= DisplayStock();
           _out.lazy.add(
             LazyShowcase(p.model, o, (src) {
               final m = _cloneModel(src);
               o.add(m);
-              stock.units.addAll(_unitsOf(m));
+              stock.addModel(m);
             }),
           );
           if (back) {

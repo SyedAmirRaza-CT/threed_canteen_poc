@@ -379,8 +379,8 @@ class StoreScene {
     // plated displays: one unit leaves the plate per item taken
     for (final e in build.displays.entries) {
       final d = e.value;
-      final left = d.units.length - (quantities[e.key] ?? 0);
-      d.setVisibleCount(left.clamp(0, d.units.length));
+      final left = d.unitCount - (quantities[e.key] ?? 0);
+      d.setVisibleCount(left.clamp(0, d.unitCount));
     }
     for (final e in build.groups.entries) {
       final g = e.value;
@@ -623,10 +623,10 @@ class StoreScene {
   Map<String, int> _lastShelf = const {};
 
   /// Counter displays load their GLB only when the shopper is close and facing
-  /// them (3 at a time, nearest first), so start-up has no heavy models.
+  /// them (2 at a time, nearest first), so start-up has no heavy models.
   void _updateLazyLoading() {
     final lib = _models, build = _build;
-    if (lib == null || build == null || _loading >= 5) return;
+    if (lib == null || build == null || _loading >= 2) return;
     final fx = -math.sin(_yaw), fz = -math.cos(_yaw);
     final due = <(double, LazyShowcase)>[];
     for (final l in build.lazy) {
@@ -640,7 +640,7 @@ class StoreScene {
     if (due.isEmpty) return;
     due.sort((a, b) => a.$1.compareTo(b.$1));
     for (final e in due) {
-      if (_loading >= 5) break;
+      if (_loading >= 2) break;
       final l = e.$2;
       l.started = true;
       _loading++;
