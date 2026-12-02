@@ -179,11 +179,22 @@ class LazyShowcase {
 }
 
 class _Place {
-  _Place(this.product, this.x, this.y, this.z, this.side, {this.faceZ = false});
+  _Place(
+    this.product,
+    this.x,
+    this.y,
+    this.z,
+    this.side, {
+    this.faceZ = false,
+    this.tilt = 0,
+  });
   final Product product;
   final double x, y, z;
   final int side;
   final bool faceZ;
+
+  /// Tips the package back (its top towards the front) by this angle.
+  final double tilt;
 }
 
 /// Builds the static store: floor, walls, gate, shelves, fridges, plants, products.
@@ -266,6 +277,20 @@ class StoreBuilder {
       }
     });
     return m;
+  }
+
+  /// A solid ramp [w] wide and [d] deep: 1 cm thick at the front (+z), [rise]
+  /// higher at the back, base flat on y = 0, centred on x and z.
+  three.BufferGeometry _wedge(double w, double d, double rise) {
+    final g = three.BoxGeometry(w, 1, d);
+    final arr = g.getAttributeFromString('position').array;
+    for (var i = 0; i < arr.length; i += 3) {
+      final top = arr[i + 1] > 0;
+      final z = arr[i + 2].toDouble();
+      arr[i + 1] = top ? 0.012 + rise * (0.5 - z / d) : 0.0;
+    }
+    g.computeVertexNormals();
+    return g;
   }
 
   late final StoreBuild _out;
@@ -458,7 +483,7 @@ class StoreBuilder {
     // with the café environment models the walls and ceiling are cream white
     final envReady = models?.models['floor_herringbone'] != null;
     final wallMat = SceneKit.mat(
-      envReady ? 0xF1EEE6 : AppColors.wall,
+      envReady ? 0xEDCEB4 : AppColors.wall,
       roughness: 0.95,
     );
 
@@ -1424,7 +1449,7 @@ class StoreBuilder {
       (_tagsZ[productId] ??= []).add([x, shelfY - 0.05, front - 0.06]);
     }
 
-    const gap = 0.06;
+    const gapMin = 0.1; // clear space between neighbours (back row and tags show)
     final allUnits = <String, DisplayStock>{};
     for (final entry in showcaseSections.entries) {
       final sec = entry.value;
@@ -1438,55 +1463,81 @@ class StoreBuilder {
       double natural(ShowcasePiece p) =>
           (allShowcaseDims[p.model]?.$1 ?? 0.3) * p.scale;
       // the section sign takes the left end of the shelf, the food the rest
-      const signW = 0.9;
-      final cap = cabW - 0.25 - signW;
-      final sum = pieces.fold<double>(0, (a, p) => a + natural(p));
-      final nRows = sum + gap * (pieces.length - 1) <= cap ? 1 : 2;
-      final fit = math.min(
-        1.0,
-        (cap * nRows * 0.94 - gap * pieces.length) / sum,
-      );
-      final rows = List.generate(nRows, (_) => <ShowcasePiece>[]);
-      var ri = 0;
-      var used = 0.0;
-      for (final p in pieces) {
-        final w = natural(p) * fit;
-        if (used + w > cap && ri < nRows - 1 && used > 0) {
-          ri++;
-          used = 0;
+      // of the full counter width
+      // (the sign goes on the glass front, so the food uses the full width)
+      final areaL = cabLeft + 0.1;
+      final areaR = cabLeft + cabW - 0.1;
+      final cap = areaR - areaL;
+      // One row across the whole counter. Only when that row is full (the
+      // pieces would have to shrink a lot) the rest go on a back row.
+      final all = pieces.fold<double>(0, (a, p) => a + natural(p));
+      final fit1 = (cap - 0.1 - gapMin * (pieces.length - 1)) / all;
+      final rows = <List<ShowcasePiece>>[[]];
+      if (fit1 >= 0.42) {
+        rows[0].addAll(pieces);
+      } else {
+        rows.add([]);
+        var used = 0.0;
+        for (final p in pieces) {
+          final w = natural(p) * 0.95 + gapMin;
+          if (used + w > cap - 0.1 && rows[0].isNotEmpty) {
+            rows[1].add(p);
+          } else {
+            rows[0].add(p);
+            used += w;
+          }
         }
-        rows[ri].add(p);
-        used += w + gap;
       }
-      final signTex = textures.sign('sec_${entry.key}');
-      if (signTex != null) {
-        final sx = cabLeft + 0.15 + signW / 2;
-        _add(
-          SceneKit.plane(0.8, 0.2),
-          three.MeshBasicMaterial({three.MaterialProperty.map: signTex}),
-          sx,
-          shelfY + 0.2,
-          cz - 0.575,
+      // one scale for the whole shelf: big enough to fill it, small enough that
+      // every row keeps its gaps (never above 1.25 or below 0.5)
+      var fit = 1.25;
+      for (final row in rows) {
+        final sum = row.fold<double>(0, (a, p) => a + natural(p));
+        fit = math.min(
+          fit,
+          (cap - 0.1 - gapMin * (row.length - 1)) / sum,
         );
       }
+      fit = fit.clamp(0.4, 1.25);
       for (var r = 0; r < rows.length; r++) {
         final row = rows[r];
         if (row.isEmpty) continue;
-        final total =
-            row.fold<double>(0, (a, p) => a + natural(p) * fit) +
-            gap * (row.length - 1);
-        final x0 = cabLeft + 0.15 + signW + (cap - total) / 2;
         final back = r > 0;
+        final sum = row.fold<double>(0, (a, p) => a + natural(p) * fit);
+        final from = areaL + 0.05;
+        final to = areaR - 0.05;
+        // spread the row over the whole width (gap capped, the rest is margin)
+        final gap = row.length > 1
+            ? math.min(0.6, (to - from - sum) / (row.length - 1))
+            : 0.0;
+        final total = sum + gap * (row.length - 1);
+        final x0 = from + (to - from - total) / 2;
+        // The food is tipped back towards the shopper: a shelf near eye
+        // height is seen edge-on, so a flat plate hides what is on it. A solid
+        // wedge (low at the glass, high at the back) carries each row, sitting
+        // right on the shelf board with no gap under it. The higher the shelf,
+        // the steeper the slope.
+        final tilt = const [0.2, 0.28, 0.4][sec.shelf.clamp(0, 2)];
+        const boardD = 0.42;
+        final rise = boardD * math.tan(tilt);
+        final zc = front - (back ? 0.80 : 0.37);
+        final base = shelfY + 0.0125 + (back ? 0.05 : 0);
+        // one slanted tray under the whole row, like the shelves of a bakery case
+        final trayW = areaR - areaL;
+        final trayX = (areaL + areaR) / 2;
+        _add(_wedge(trayW, boardD, rise), steel, trayX, base, zc);
         if (back) {
-          // a low riser so the back row shows above the front one
+          // block under the back wedge so it stands higher than the front row
           _add(
-            SceneKit.box(total + 0.1, 0.045, 0.5),
+            SceneKit.box(trayW, 0.05, boardD),
             steel,
-            x0 + total / 2,
-            shelfY + 0.0125 + 0.0225,
-            front - 0.82,
+            trayX,
+            shelfY + 0.0125 + 0.025,
+            zc,
           );
         }
+        // surface height at the middle of the wedge
+        final yTop = base + 0.012 + rise / 2;
         var x = x0;
         for (final p in row) {
           final w = natural(p) * fit;
@@ -1497,11 +1548,8 @@ class StoreBuilder {
           // comes near (see StoreScene._updateLazyLoading)
           final o = three.Group()
             ..scale.setValues(sc, sc, sc)
-            ..position.setValues(
-              cx2,
-              shelfY + 0.0145 + (back ? 0.045 : 0),
-              front - (back ? 0.82 : 0.3),
-            );
+            ..rotation.x = tilt
+            ..position.setValues(cx2, yTop, zc);
           _root.add(o);
           _register('showcase', 'showcase_${p.model}', o, template: p.model);
           final stock = allUnits[p.productId] ??= DisplayStock([]);
@@ -1513,13 +1561,14 @@ class StoreBuilder {
             }),
           );
           if (back) {
+            tag(p.productId, cx2, shelfY); // on the front lip
+          } else {
+            // a card standing on the tray right in front of its product
             (_tagsZ[p.productId] ??= []).add([
               cx2,
-              shelfY + 0.12,
-              front - 0.58,
+              base + 0.012 + 0.034 + 0.02 * math.tan(tilt),
+              zc + boardD / 2 - 0.03,
             ]);
-          } else {
-            tag(p.productId, cx2, shelfY);
           }
           x += w + gap;
         }
@@ -1528,7 +1577,7 @@ class StoreBuilder {
     _out.displays.addAll(allUnits);
     // the front bar; the side wings have their own colliders (see _counterWings)
     _out.colliders.add(
-      Collider(-half - 0.1, half + 0.1, cz - depth / 2, front + 0.05),
+      Collider(-half - 0.1, half + 0.1, cz - depth / 2, front + 0.45),
     );
 
     // kitchen pass window on the wall above the island
@@ -1661,52 +1710,94 @@ class StoreBuilder {
             if (p.id == id) p,
       ];
       if (items.isNotEmpty) {
+        // Lanes along the wing, each product several rows deep on a slanted
+        // tray (low at the glass, higher at the back) so every row shows and
+        // the shelf is full. One price tag per run of lanes, standing at the
+        // front of the tray.
+        const tilt = 0.1, trayD = 1.2;
+        const zStart = zBack + 0.22, zEnd = wingBack - 0.12;
+        final rise = trayD * math.tan(tilt);
+        final front0 = half - 0.1; // outer face the shopper looks at
         for (var l = 0; l < levels.length; l++) {
-          final y0 = levels[l] + 0.0125;
-          var z = zBack + 0.25;
-          const zEnd = wingBack - 0.25;
-          var k = l * 3;
+          final yBase = levels[l] + 0.0125;
+          // plan the lanes first, then spread the leftover width over them
+          final lanes = <({Product item, PackageSpec spec})>[];
+          final runStarts = <int>[];
+          var k = l * 3, run = 0, used = 0.0;
           var item = items[k % items.length];
-          var run = 0;
-          var runStart = true;
           while (true) {
             final spec = PackageSpec.of(item);
-            if (z + spec.width > zEnd) break;
-            final px = s * (half - 0.2 - spec.depth / 2);
-            _places.add(
-              _Place(
-                item,
-                px,
-                y0 + spec.height / 2,
-                z + spec.width / 2,
-                s.toInt(),
-              ),
-            );
-            if (runStart) {
-              // price tag on the front of the base / hanging under the shelf
-              (_tags[item.id] ??= []).add([
-                s * (half - 0.03 + 0.017),
-                levels[l] - 0.05,
-                z + 0.11,
-              ]);
-              runStart = false;
-            }
-            z += spec.width + 0.03;
-            run++;
-            if (run >= 3) {
+            if (used + spec.width > zEnd - zStart) break;
+            if (run == 0) runStarts.add(lanes.length);
+            lanes.add((item: item, spec: spec));
+            used += spec.width + 0.03;
+            if (++run >= 3) {
               run = 0;
               k++;
               item = items[k % items.length];
-              runStart = true;
-              z += 0.06;
+              used += 0.04;
             }
+          }
+          if (lanes.isEmpty) continue;
+          final spare = zEnd - zStart - used;
+          final extra = math.min(0.08, spare / lanes.length);
+          final off = (spare - extra * lanes.length) / 2;
+          // the tray under all of it
+          final trayLen = zEnd - zStart;
+          _add(
+            _wedge(trayLen, trayD, rise),
+            SceneKit.mat(0x2A2D31, roughness: 0.5),
+            s * (front0 - trayD / 2),
+            yBase,
+            (zStart + zEnd) / 2,
+          ).rotation.y = s > 0 ? math.pi / 2 : -math.pi / 2;
+          var z = zStart + off;
+          final centers = <double>[];
+          for (var i = 0; i < lanes.length; i++) {
+            final spec = lanes[i].spec;
+            final zc = z + spec.width / 2;
+            centers.add(zc);
+            // rows deep: d is the distance back from the glass
+            var d = 0.06;
+            final pitch = spec.depth + 0.04;
+            while (d + spec.depth <= trayD) {
+              final dc = d + spec.depth / 2; // row centre
+              final surf = 0.012 + dc * math.tan(tilt);
+              final h = spec.height / 2;
+              // centre of the package: on the slanted surface, along its normal
+              final px = s * (front0 - dc + h * math.sin(tilt));
+              final py = yBase + surf + h * math.cos(tilt);
+              _places.add(
+                _Place(
+                  lanes[i].item,
+                  px,
+                  py,
+                  zc,
+                  s.toInt(),
+                  tilt: tilt,
+                ),
+              );
+              d += pitch;
+            }
+            z += spec.width + 0.03 + extra;
+            if (runStarts.contains(i + 1)) z += 0.04;
+          }
+          for (final rs in runStarts) {
+            // centre the tag on its run of up to three lanes
+            final end = math.min(rs + 3, lanes.length);
+            final mid = (centers[rs] + centers[end - 1]) / 2;
+            (_tags[lanes[rs].item.id] ??= []).add([
+              s * (front0 + 0.02),
+              yBase + 0.012 + 0.04,
+              mid,
+            ]);
           }
         }
       }
       _out.colliders.add(
         Collider(
-          s > 0 ? half - 1.5 : -half,
-          s > 0 ? half : -half + 1.5,
+          s > 0 ? half - 1.5 : -half - 0.45,
+          s > 0 ? half + 0.45 : -half + 1.5,
           zBack,
           wingBack,
         ),
@@ -2246,6 +2337,11 @@ class StoreBuilder {
             (pl.faceZ ? 0.0 : (pl.side > 0 ? math.pi / 2 : -math.pi / 2)) +
             spec.labelYaw;
         q.setFromAxisAngle(three.Vector3(0, 1, 0), yaw);
+        if (pl.tilt != 0 && cluster == null) {
+          q.multiply(
+            three.Quaternion().setFromAxisAngle(three.Vector3(1, 0, 0), pl.tilt),
+          );
+        }
         if (cluster == null) {
           pos.setValues(pl.x, pl.y, pl.z);
           scale.setValues(1, 1, 1);
@@ -2305,7 +2401,7 @@ class StoreBuilder {
       final tex = textures.tag(e.key);
       if (tex == null) continue;
       final tags = three.InstancedMesh(
-        SceneKit.box(0.2, 0.084, 0.012),
+        SceneKit.box(0.16, 0.068, 0.012),
         three.MeshBasicMaterial({three.MaterialProperty.map: tex}),
         e.value.length,
       );

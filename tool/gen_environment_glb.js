@@ -85,11 +85,12 @@ function herringboneTexture() {
 const WALLPAPER_TILE = 0.9;
 function wallpaperTexture() {
   const N = 1024, k = N / 512, img = new Tile(N, N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) img.set(x, y, shade([0.945, 0.957, 0.93], 0.985 + fbm(x / (40 * k), y / (40 * k), 3) * 0.03), 1);
-  const GREENS = [[0.72, 0.83, 0.76], [0.62, 0.77, 0.68], [0.80, 0.88, 0.82], [0.56, 0.72, 0.63]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) img.set(x, y, shade([0xF4/255, 0xE3/255, 0xC6/255], 0.985 + fbm(x / (40 * k), y / (40 * k), 3) * 0.03), 1);
+  const LEAF = [0xAB/255, 0xA7/255, 0x82/255]; // #ABA782
+const GREENS = [LEAF, shade(LEAF, 0.9), mix(LEAF, [1, 1, 1], 0.18), shade(LEAF, 0.8)];
   const R = (i, k) => hash(i, k, 91);
-  for (let i = 0; i < 46; i++) {
-    const cx = R(i, 1) * N, cy = R(i, 2) * N, ang = R(i, 3) * PI * 2, len = (34 + R(i, 4) * 46) * k, wid = (10 + R(i, 5) * 12) * k, col = GREENS[i % GREENS.length];
+  for (let i = 0; i < 56; i++) {
+    const cx = R(i, 1) * N, cy = R(i, 2) * N, ang = R(i, 3) * PI * 2, len = (40 + R(i, 4) * 60) * k, wid = (12 + R(i, 5) * 16) * k, col = GREENS[i % GREENS.length];
     const ca = Math.cos(ang), sa = Math.sin(ang);
     for (let k = 0; k < 2; k++) img.ellipse(cx + ca * len * (k ? 0.35 : 0), cy + sa * len * (k ? 0.35 : 0), len * (k ? 0.55 : 0.75), wid * (k ? 0.7 : 1), shade(col, k ? 0.94 : 1), 0.92, ang);
     img.line(cx - ca * len * 0.7, cy - sa * len * 0.7, cx + ca * len * 0.8, cy + sa * len * 0.8, 0.9 * k, shade(col, 0.82), 0.8); // midrib
@@ -114,10 +115,12 @@ mat('white', [0.95, 0.95, 0.93], { rough: 0.6 });
 mat('mustard', [0.82, 0.57, 0.16], { rough: 0.55 });
 mat('mustardLight', [0.9, 0.68, 0.28], { rough: 0.5 });
 mat('green', [0.1, 0.29, 0.21], { rough: 0.75 });
-mat('sofaPlain', [1.0, 239 / 255, 162 / 255], { rough: 0.45 });   // #FFEFA2
+const sRGB = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((v) => v / 255);
+const lin = (c) => c.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+mat('sofaPlain', lin(sRGB(0x864711)), { rough: 0.45 });   // #864711
 mat('sofaV', [1, 1, 1], { rough: 0.45, tex: 'sofaV' });
 mat('sofaH', [1, 1, 1], { rough: 0.45, tex: 'sofaH' });
-mat('sofaSeam', [0.86, 0.8, 0.55], { rough: 0.6 });
+mat('sofaSeam', lin(shade(sRGB(0x864711), 0.7)), { rough: 0.6 });
 mat('footSteel', [0.74, 0.75, 0.77], { rough: 0.35, metal: 0.9 });
 mat('acCream', [0.93, 0.9, 0.8], { rough: 0.5 });
 mat('acCreamLight', [0.96, 0.94, 0.86], { rough: 0.45 });
@@ -157,15 +160,16 @@ function quiltTexture() {
   return img.png();
 }
 // ---- sofa leather: exactly #FFEFA2, with channel seams painted where the geometry has its valleys
-const SOFA = [1.0, 239 / 255, 162 / 255];
-function leatherTexture(cols, rows) { // seams at u = k / cols (vertical lines) and v = k / rows (horizontal lines)
+const SOFA_BACK = sRGB(0x93581D); // backrest front
+const SOFA_BODY = sRGB(0x864711); // seat, base and the back of the backrest
+function leatherTexture(cols, rows, SOFA) { // seams at u = k / cols (vertical lines) and v = k / rows (horizontal lines)
   const W = 512, H = 512, img = new Tile(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) img.set(x, y, shade(SOFA, 0.985 + fbm(x / 5, y / 5, 41) * 0.025 + (fbm(x / 1.5, y / 1.5, 43) - 0.5) * 0.015), 1);
   for (let k = 1; k < cols; k++) { const x = Math.round((k * W) / cols); for (let y = 0; y < H; y++) { for (let dx = -1; dx <= 1; dx++) img.set(x + dx, y, shade(SOFA, 0.72), 0.95 - Math.abs(dx) * 0.4); if (y % 8 < 4) { img.ellipse(x - 5, y, 1.2, 0.9, shade(SOFA, 0.6), 0.8); img.ellipse(x + 5, y, 1.2, 0.9, shade(SOFA, 0.6), 0.8); } } }
   for (let k = 1; k < rows; k++) { const y = Math.round((k * H) / rows); for (let x = 0; x < W; x++) { for (let dy = -1; dy <= 1; dy++) img.set(x, y + dy, shade(SOFA, 0.72), 0.95 - Math.abs(dy) * 0.4); if (x % 8 < 4) { img.ellipse(x, y - 5, 0.9, 1.2, shade(SOFA, 0.6), 0.8); img.ellipse(x, y + 5, 0.9, 1.2, shade(SOFA, 0.6), 0.8); } } }
   return img.png();
 }
-const TEX = { herringbone: herringboneTexture(), wallpaper: wallpaperTexture(), velvet: velvetTexture(), quilt: quiltTexture(), sofaV: leatherTexture(7, 0), sofaH: leatherTexture(0, 5) };
+const TEX = { herringbone: herringboneTexture(), wallpaper: wallpaperTexture(), velvet: velvetTexture(), quilt: quiltTexture(), sofaV: leatherTexture(7, 0, SOFA_BACK), sofaH: leatherTexture(0, 5, SOFA_BODY) };
 
 // ======================================================== models
 const MODELS = {};

@@ -17,7 +17,6 @@ import 'scene_config.dart';
 import 'scene_kit.dart';
 import 'scene_textures.dart';
 import 'showcase_all.dart';
-import 'showcase_pieces.dart';
 import 'store_builder.dart';
 
 /// Owns the 3D world: builds it, moves the first-person camera, picks
@@ -239,8 +238,6 @@ class StoreScene {
             bg: AppColors.charcoal,
             fg: 0xFFFFFF,
           ),
-        for (final e in showcaseSections.entries)
-          'sec_${e.key}': (text: e.value.title, bg: 0x3B2A1E, fg: 0xF5E6CC),
         'canteen': (text: 'CANTEEN', bg: 0x3B2A1E, fg: 0xF5E6CC),
         'open': (text: 'OPEN', bg: 0x2E9E4F, fg: 0xFFFFFF),
         'fresh': (text: 'Fresh every day', bg: 0x3B2A1E, fg: 0xE9C98A),
@@ -629,7 +626,7 @@ class StoreScene {
   /// them (3 at a time, nearest first), so start-up has no heavy models.
   void _updateLazyLoading() {
     final lib = _models, build = _build;
-    if (lib == null || build == null || _loading >= 3) return;
+    if (lib == null || build == null || _loading >= 5) return;
     final fx = -math.sin(_yaw), fz = -math.cos(_yaw);
     final due = <(double, LazyShowcase)>[];
     for (final l in build.lazy) {
@@ -638,12 +635,12 @@ class StoreScene {
       final dz = l.holder.position.z - _pos.z;
       final d2 = dx * dx + dz * dz;
       final ahead = dx * fx + dz * fz > -2;
-      if (d2 < 9 * 9 || (ahead && d2 < 17 * 17)) due.add((d2, l));
+      if (d2 < 12 * 12 || (ahead && d2 < 27 * 27)) due.add((d2, l));
     }
     if (due.isEmpty) return;
     due.sort((a, b) => a.$1.compareTo(b.$1));
     for (final e in due) {
-      if (_loading >= 3) break;
+      if (_loading >= 5) break;
       final l = e.$2;
       l.started = true;
       _loading++;
@@ -741,6 +738,7 @@ class StoreScene {
     final s = (frac * 2 * half / width).clamp(0.5, 6.0);
     // copy of the plate as it stands now: units already bought stay gone
     final model = obj.node.clone(true)..visible = true;
+    model.rotation.x = 0; // upright in the showcase (shelf copy is tilted)
     model.scale.setValues(s, s, s);
     model.position.setValues(0, -midHeight * s, 0);
     final wrap = three.Group()..add(model);
@@ -843,7 +841,9 @@ class StoreScene {
     final t = _showcaseT;
     final e = 1 - math.pow(1 - t, 3).toDouble(); // ease out
     // rest position: upper middle of the view, above the bottom sheet
-    const dist = 1.0;
+    // close to the camera (less than the shopper can stand from the glass), so
+    // nothing in the shop can get in front of it
+    const dist = 0.5;
     final half = math.tan(_vfov * math.pi / 360) * dist;
     final aspect = threeJs.width / threeJs.height;
     final land = _showcaseLandscape;
@@ -854,7 +854,7 @@ class StoreScene {
       _showcaseFrom.y + (ty - _showcaseFrom.y) * e,
       _showcaseFrom.z + (-dist - _showcaseFrom.z) * e,
     );
-    final sc = (0.01 + 0.99 * e) * _showcaseZoom;
+    final sc = (0.01 + 0.99 * e) * _showcaseZoom * dist;
     w.scale.setValues(sc, sc, sc);
     // two quick turns while it flies in, then a slow spin (paused while you
     // are turning it by hand)
